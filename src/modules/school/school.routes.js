@@ -14,7 +14,7 @@ router.post(
   validate(validation.createSchoolSchema),
   controller.createSchool
 );
-router.patch(
+router.put(
   "/:id",
   roleBasedAccess(["ADMIN"]),
   validate(validation.updateSchoolSchema),
