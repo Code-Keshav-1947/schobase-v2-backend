@@ -29,6 +29,8 @@ Use Node.js 22.12 or later in the 22.x series, or Node.js 24 or later, and have 
 
    In another terminal, run `curl -fsS http://127.0.0.1:3000/health`. A successful response includes `"status":"ok"` and `"healthy":true`. This checks that the HTTP server is responding; it does not check database connectivity. If you set a different `PORT`, use it in the URL.
 
+   To verify PostgreSQL separately, look for `Database connected successfully` in the startup terminal. If you see `Database connection error:`, check `DATABASE_URL` in `.env` and confirm PostgreSQL is running.
+
 ## Project layout
 
 - [`server.js`](server.js) loads environment settings and starts the HTTP server.
