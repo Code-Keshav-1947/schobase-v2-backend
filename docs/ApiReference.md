@@ -1,5 +1,9 @@
 # Schobase Backend Api Reference
 
+## Health check
+
+- `GET /health`: Returns HTTP 200 with `status: "ok"`, an ISO 8601 UTC `timestamp`, and `healthy: true`. No authentication is required. This checks HTTP availability, not the database connection.
+
 ## Authentication
 
 - POST /api/auth/login -
@@ -15,6 +19,9 @@
 
 **Identifier**: The email or username of the user
 
+- POST /api/auth/refresh-token -
+  Send the current refresh token as a `refreshToken` string in the JSON request body.
+  On success, the response includes `accessToken` and a new `refreshToken` and updates both cookies.
 - POST /api/auth/logout -
   **To Logout**
 - GET /api/auth/me -
@@ -22,16 +29,16 @@
 
 ## School
 
-- GET /api/school -
+- GET /api/schools -
   **To get the all school information**
   **Role**: Admin
-- GET /api/school/:id -
+- GET /api/schools/:id -
   **To get the school information by id**
   **Role**: Admin, School Admin, Teacher, Student
 
 **Admin can get any school information, Others can only get their own school information**
 
-- POST /api/school -
+- POST /api/schools -
   **To create a new school**
   **Role**: Admin
   **Schema**:
@@ -47,7 +54,7 @@
 }
 ```
 
-- PUT /api/school/:id -
+- PUT /api/schools/:id -
   **To update the school information by id**
   **Role**: Admin, School Admin
   Schema:
@@ -65,7 +72,7 @@
 
 **Admin can update any school information, School Admin can only update their own school information**
 
-- DELETE /api/school/:id -
+- DELETE /api/schools/:id -
   **To delete the school information by id**
   **Role**: Admin
 
@@ -73,10 +80,10 @@
 
 - GET /api/classes -
   **To get all classes**
-  **Role:** Admin, School Admin
+  **Role:** Admin
 - GET /api/classes/:id -
   **To get the class information by id**
-  **Role:** Admin, School Admin, Teacher
+  **Role:** Admin, School Admin
 - POST /api/classes/ -
   **To create a new class**
   **Role:** Admin, School Admin
@@ -109,7 +116,7 @@
   **Role:** Admin, School Admin
 - GET /api/classes/teacher/:teacherId -
   **To get classes by teacher id**
-  **Role:** Admin, School Admin, Teacher
+  **Role:** Admin, School Admin
 
 ## Student
 
