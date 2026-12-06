@@ -19,6 +19,9 @@
 
 **Identifier**: The email or username of the user
 
+- POST /api/auth/refresh-token -
+  Send the current refresh token as a `refreshToken` string in the JSON request body.
+  On success, the response includes `accessToken` and a new `refreshToken` and updates both cookies.
 - POST /api/auth/logout -
   **To Logout**
 - GET /api/auth/me -
