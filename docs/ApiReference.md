@@ -27,14 +27,14 @@
   **Role**: Admin
 - GET /api/school/:id -
   **To get the school information by id**
-  **Role**: Admin, School Admin
+  **Role**: Admin, School Admin, Teacher, Student
 
-**Admin can get any school information, School Admin can only get their own school information**
+**Admin can get any school information, Others can only get their own school information**
 
 - POST /api/school -
   **To create a new school**
   **Role**: Admin
-  Schema:
+  **Schema**:
 
 ```json
 {
@@ -42,8 +42,8 @@
   "address": "string",
   "phone": "string",
   "email": "string",
-  "website": "string and, optional",
-  "establishmentYear": "number and, optional"
+  "website": "string and optional",
+  "establishmentYear": "number and optional"
 }
 ```
 
@@ -58,8 +58,8 @@
   "address": "string",
   "phone": "string",
   "email": "string",
-  "website": "string and, optional",
-  "establishmentYear": "number and, optional"
+  "website": "string and optional",
+  "establishmentYear": "number and optional"
 }
 ```
 
@@ -80,15 +80,33 @@
 - POST /api/classes/ -
   **To create a new class**
   **Role:** Admin, School Admin
+  **Schema :**
+
+```json
+{
+  "name": "string",
+  "schoolId": "string"
+}
+```
+
 - PUT /api/classes/:id -
   **To update the class information by id**
   **Role:** Admin, School Admin
+  **Schema :**
+
+```json
+{
+  "name": "string",
+  "schoolId": "string"
+}
+```
+
 - DELETE /api/classes/:id -
   **To delete the class information by id**
   **Role:** Admin, School Admin
 - GET /api/classes/school/:schoolId -
   **To get classes by school id**
-  **Role:** Admin, School Admin, Teacher
+  **Role:** Admin, School Admin
 - GET /api/classes/teacher/:teacherId -
   **To get classes by teacher id**
   **Role:** Admin, School Admin, Teacher
