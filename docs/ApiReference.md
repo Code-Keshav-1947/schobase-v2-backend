@@ -29,16 +29,16 @@
 
 ## School
 
-- GET /api/school -
+- GET /api/schools -
   **To get the all school information**
   **Role**: Admin
-- GET /api/school/:id -
+- GET /api/schools/:id -
   **To get the school information by id**
   **Role**: Admin, School Admin
 
 **Admin can get any school information, School Admin can only get their own school information**
 
-- POST /api/school -
+- POST /api/schools -
   **To create a new school**
   **Role**: Admin
   Schema:
@@ -54,7 +54,7 @@
 }
 ```
 
-- PUT /api/school/:id -
+- PUT /api/schools/:id -
   **To update the school information by id**
   **Role**: Admin, School Admin
   Schema:
@@ -72,7 +72,7 @@
 
 **Admin can update any school information, School Admin can only update their own school information**
 
-- DELETE /api/school/:id -
+- DELETE /api/schools/:id -
   **To delete the school information by id**
   **Role**: Admin
 
