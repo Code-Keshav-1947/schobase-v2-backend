@@ -73,10 +73,10 @@
 
 - GET /api/classes -
   **To get all classes**
-  **Role:** Admin, School Admin
+  **Role:** Admin
 - GET /api/classes/:id -
   **To get the class information by id**
-  **Role:** Admin, School Admin, Teacher
+  **Role:** Admin, School Admin
 - POST /api/classes/ -
   **To create a new class**
   **Role:** Admin, School Admin
@@ -88,10 +88,10 @@
   **Role:** Admin, School Admin
 - GET /api/classes/school/:schoolId -
   **To get classes by school id**
-  **Role:** Admin, School Admin, Teacher
+  **Role:** Admin, School Admin
 - GET /api/classes/teacher/:teacherId -
   **To get classes by teacher id**
-  **Role:** Admin, School Admin, Teacher
+  **Role:** Admin, School Admin
 
 ## Student
 
