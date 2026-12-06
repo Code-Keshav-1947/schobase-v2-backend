@@ -41,16 +41,78 @@
   "name": "string",
   "address": "string",
   "phone": "string",
-  "email": "string"
+  "email": "string",
+  "website": "string and, optional",
+  "establishmentYear": "number and, optional"
 }
 ```
 
 - PUT /api/school/:id -
   **To update the school information by id**
   **Role**: Admin, School Admin
+  Schema:
+
+```json
+{
+  "name": "string",
+  "address": "string",
+  "phone": "string",
+  "email": "string",
+  "website": "string and, optional",
+  "establishmentYear": "number and, optional"
+}
+```
 
 **Admin can update any school information, School Admin can only update their own school information**
 
 - DELETE /api/school/:id -
   **To delete the school information by id**
   **Role**: Admin
+
+## Class
+
+- GET /api/classes -
+  **To get all classes**
+  **Role:** Admin, School Admin
+- GET /api/classes/:id -
+  **To get the class information by id**
+  **Role:** Admin, School Admin, Teacher
+- POST /api/classes/ -
+  **To create a new class**
+  **Role:** Admin, School Admin
+- PUT /api/classes/:id -
+  **To update the class information by id**
+  **Role:** Admin, School Admin
+- DELETE /api/classes/:id -
+  **To delete the class information by id**
+  **Role:** Admin, School Admin
+- GET /api/classes/school/:schoolId -
+  **To get classes by school id**
+  **Role:** Admin, School Admin, Teacher
+- GET /api/classes/teacher/:teacherId -
+  **To get classes by teacher id**
+  **Role:** Admin, School Admin, Teacher
+
+## Student
+
+- GET /api/students -
+  **To get all students**
+  **Role:** Admin, School Admin
+- GET /api/students/:id -
+  **To get the student information by id**
+  **Role:** Admin, School Admin, Teacher
+- POST /api/students/ -
+  **To create a new student**
+  **Role:** Admin, School Admin
+- PUT /api/students/:id -
+  **To update the student information by id**
+  **Role:** Admin, School Admin
+- DELETE /api/students/:id -
+  **To delete the student information by id**
+  **Role:** Admin, School Admin
+- GET /api/students/class/:classId -
+  **To get students by class id**
+  **Role:** Admin, School Admin, Teacher
+- GET /api/students/school/:schoolId -
+  **To get students by school id**
+  **Role:** Admin, School Admin, Teacher

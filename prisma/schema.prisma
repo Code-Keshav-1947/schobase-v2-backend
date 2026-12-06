@@ -11,7 +11,6 @@ datasource db {
   provider = "postgresql"
 }
 
-
 enum Role {
   STUDENT
   TEACHER
@@ -20,29 +19,29 @@ enum Role {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  username  String   @unique
-  password  String
-  role      Role     @default(STUDENT)
+  id            String         @id @default(cuid())
+  email         String         @unique
+  username      String         @unique
+  password      String
+  role          Role           @default(STUDENT)
   refreshTokens RefreshToken[]
-  student   Student?
-  teacher  Teacher?
-  schoolAdmin SchoolAdmin?
-  admin     Admin?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt 
+  student       Student?
+  teacher       Teacher?
+  schoolAdmin   SchoolAdmin?
+  admin         Admin?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 }
 
 model RefreshToken {
-  id        String   @id @default(cuid())
-  tokenHash     String   @unique
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   expiresAt DateTime
-  revokeAt DateTime?
+  revokeAt  DateTime?
 
   @@index([userId])
   @@index([expiresAt])
@@ -50,11 +49,13 @@ model RefreshToken {
 
 model Student {
   id        String   @id @default(cuid())
+  name      String
+  extraInfo String?
   user      User     @relation(fields: [userId], references: [id])
   userId    String   @unique
   school    School   @relation(fields: [schoolId], references: [id])
   schoolId  String
-  class Class   @relation(fields: [classId], references: [id])
+  class     Class    @relation(fields: [classId], references: [id])
   classId   String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -90,28 +91,28 @@ model Admin {
 }
 
 model School {
-  id        String   @id @default(cuid())
-  name      String
-  address   String
-  email     String   @unique
-  phone     String   @unique
-  website   String?  
-  establishedYear Int? 
-  students  Student[]
-  teachers  Teacher[]
-  schoolAdmins SchoolAdmin[]
-  classes   Class[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String        @id @default(cuid())
+  name            String
+  address         String
+  email           String        @unique
+  phone           String        @unique
+  website         String?
+  establishedYear Int?
+  students        Student[]
+  teachers        Teacher[]
+  schoolAdmins    SchoolAdmin[]
+  classes         Class[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 }
 
 model Class {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   name      String
-  school    School   @relation(fields: [schoolId], references: [id])
+  school    School    @relation(fields: [schoolId], references: [id])
   schoolId  String
   students  Student[]
   teachers  Teacher[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
