@@ -1,5 +1,9 @@
 # Schobase Backend Api Reference
 
+## Health check
+
+- `GET /health`: Returns HTTP 200 with `status: "ok"`, an ISO 8601 UTC `timestamp`, and `healthy: true`. No authentication is required. This checks HTTP availability, not the database connection.
+
 ## Authentication
 
 - POST /api/auth/login -
