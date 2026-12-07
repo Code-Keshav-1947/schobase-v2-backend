@@ -37,3 +37,4 @@ Use Node.js 22.12 or later in the 22.x series, or Node.js 24 or later, and have 
 - [`src/app.js`](src/app.js) sets up middleware, the health check, and the API routes.
 - [`src/modules/`](src/modules/) contains the auth, school, class, student, and teacher modules.
 - [`prisma/`](prisma/) contains the schema and migrations.
+- [`docs/ApiReference.md`](docs/ApiReference.md) documents API endpoints and request details.
