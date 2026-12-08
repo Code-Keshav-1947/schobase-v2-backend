@@ -141,3 +141,10 @@
 - GET /api/students/school/:schoolId -
   **To get students by school id**
   **Role:** Admin, School Admin, Teacher
+
+## Teacher
+
+- GET /api/teachers -
+  **To list teachers** (all schools for Admin; own school for School Admin)
+  **Role:** Admin, School Admin
+  **Optional query parameters:** `page` (default: `1`), `limit` (default: `10`), and `search` (case-insensitive substring match on username or email).
