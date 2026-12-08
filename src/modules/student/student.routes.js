@@ -10,7 +10,7 @@ router.use(authenticate);
 router.get("/", roleBasedAccess(["admin"]), controller.getAllStudents);
 router.get(
   "/:id",
-  roleBasedAccess(["admin", "teacher", "student"]),
+  roleBasedAccess(["admin", "teacher", "student", "school_admin"]),
   controller.getStudentById
 );
 router.post(

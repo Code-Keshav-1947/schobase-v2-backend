@@ -16,7 +16,7 @@ router.post(
 );
 router.put(
   "/:id",
-  roleBasedAccess(["ADMIN"]),
+  roleBasedAccess(["ADMIN", "SCHOOL_ADMIN"]),
   validate(validation.updateSchoolSchema),
   controller.updateSchool
 );

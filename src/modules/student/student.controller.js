@@ -1,5 +1,6 @@
-const services = require("./student.service");
+﻿const services = require("./student.service");
 const classService = require("../class/class.service");
+const compareRoles = require("../../utils/compareRoles");
 
 const getAllStudents = async (req, res) => {
   const { page, limit, search } = req.query;
@@ -19,7 +20,7 @@ const getStudentById = async (req, res) => {
   const { id } = req.params;
   const { role, userId } = req.user;
   try {
-    if (role === "student" && userId !== id) {
+    if (compareRoles(["student"], role) && userId !== id) {
       return res.status(403).json({
         error: "You are not authorized to view this student's details",
       });
@@ -28,7 +29,10 @@ const getStudentById = async (req, res) => {
     if (!student) {
       return res.status(404).json({ error: "Student not found" });
     }
-    if (role === "teacher" && student.schoolId !== req.user.schoolId) {
+    if (
+      compareRoles(["teacher"], role) &&
+      student.schoolId !== req.user.schoolId
+    ) {
       return res.status(403).json({
         error: "You are not authorized to view this student's details",
       });
@@ -44,9 +48,9 @@ const createStudent = async (req, res) => {
   try {
     const { role, schoolId } = req.user;
     if (
-      role === "student" ||
-      (role === "teacher" && schoolId !== studentData.schoolId) ||
-      (role === "school_admin" && schoolId !== studentData.schoolId)
+      compareRoles(["student"], role) ||
+      (compareRoles(["teacher"], role) && schoolId !== studentData.schoolId) ||
+      (compareRoles(["school_admin"], role) && schoolId !== studentData.schoolId)
     ) {
       return res.status(403).json({
         error: "You are not authorized to create a student",
@@ -64,7 +68,7 @@ const updateStudent = async (req, res) => {
   const studentData = req.body;
   const { role, userId, schoolId } = req.user;
   try {
-    if (role === "student" && userId !== id) {
+    if (compareRoles(["student"], role) && userId !== id) {
       return res.status(403).json({
         error: "You are not authorized to update this student's details",
       });
@@ -73,12 +77,12 @@ const updateStudent = async (req, res) => {
     if (!student) {
       return res.status(404).json({ error: "Student not found" });
     }
-    if (role === "teacher" && student.schoolId !== schoolId) {
+    if (compareRoles(["teacher"], role) && student.schoolId !== schoolId) {
       return res.status(403).json({
         error: "You are not authorized to update this student's details",
       });
     }
-    if (role === "school_admin" && student.schoolId !== schoolId) {
+    if (compareRoles(["school_admin"], role) && student.schoolId !== schoolId) {
       return res.status(403).json({
         error: "You are not authorized to update this student's details",
       });
@@ -98,12 +102,12 @@ const deleteStudent = async (req, res) => {
     if (!student) {
       return res.status(404).json({ error: "Student not found" });
     }
-    if (role === "teacher" && student.schoolId !== schoolId) {
+    if (compareRoles(["teacher"], role) && student.schoolId !== schoolId) {
       return res.status(403).json({
         error: "You are not authorized to delete this student",
       });
     }
-    if (role === "school_admin" && student.schoolId !== schoolId) {
+    if (compareRoles(["school_admin"], role) && student.schoolId !== schoolId) {
       return res.status(403).json({
         error: "You are not authorized to delete this student",
       });
@@ -119,7 +123,10 @@ const getStudentsBySchoolId = async (req, res) => {
   const { schoolId } = req.params;
   const { role, userId, schoolId: userSchoolId } = req.user;
   try {
-    if (role === "school_admin" && userSchoolId !== schoolId) {
+    if (
+      compareRoles(["school_admin"], role) &&
+      userSchoolId !== schoolId
+    ) {
       return res.status(403).json({
         error: "You are not authorized to view students from this school",
       });
@@ -139,7 +146,10 @@ const getStudentsByClassId = async (req, res) => {
     if (!Class) {
       return res.status(404).json({ error: "Class not found" });
     }
-    if (role === "school_admin" && userSchoolId !== Class.schoolId) {
+    if (
+      compareRoles(["school_admin"], role) &&
+      userSchoolId !== Class.schoolId
+    ) {
       return res.status(403).json({
         error: "You are not authorized to view students from this class",
       });

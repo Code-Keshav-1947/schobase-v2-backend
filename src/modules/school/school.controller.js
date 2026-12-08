@@ -1,6 +1,5 @@
-const schoolService = require("./school.service");
-const schoolValidation = require("./school.validation");
-const { errorHandler } = require("../../utils/errors/index");
+﻿const schoolService = require("./school.service");
+const compareRoles = require("../../utils/compareRoles");
 
 const getAllSchools = async (req, res, next) => {
   try {
@@ -24,9 +23,12 @@ const createSchool = async (req, res, next) => {
 
 const getSchoolById = async (req, res, next) => {
   try {
-    const { role } = req.user;
+    const { role, schoolId } = req.user;
     const { id } = req.params;
-    const school = await schoolService.getSchoolById(id, role);
+    if (!compareRoles(["admin"], role) && schoolId !== id) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    const school = await schoolService.getSchoolById(id);
     res.status(200).json(school);
   } catch (error) {
     next(error);
@@ -35,8 +37,13 @@ const getSchoolById = async (req, res, next) => {
 
 const updateSchool = async (req, res, next) => {
   try {
+    const { role, schoolId } = req.user;
     const { id } = req.params;
     const schoolData = req.body;
+
+    if (!compareRoles(["admin"], role) && schoolId !== id) {
+      return res.status(403).json({ message: "Access denied" });
+    }
 
     const school = await schoolService.updateSchool(id, schoolData);
     res.status(200).json(school);

@@ -1,4 +1,4 @@
-const z = require("zod");
+﻿const z = require("zod");
 
 const createTeacherSchema = z.object({
   username: z
@@ -9,30 +9,28 @@ const createTeacherSchema = z.object({
     .string()
     .min(6, "Password must be at least 6 characters long")
     .max(100),
-  name: z.string().min(2, "Name must be at least 2 characters long").max(100),
   email: z.string().email("Please provide a valid email address"),
-  schoolId: z.string(),
+  schoolId: z.string().min(1, "School ID is required"),
 });
 
-const updateTeacherSchema = z.object({
-  username: z
-    .string()
-    .min(2, "Username must be at least 2 characters long")
-    .max(50)
-    .optional(),
-  password: z
-    .string()
-    .min(6, "Password must be at least 6 characters long")
-    .max(100)
-    .optional(),
-  name: z
-    .string()
-    .min(2, "Name must be at least 2 characters long")
-    .max(100)
-    .optional(),
-  email: z.string().email("Please provide a valid email address").optional(),
-  schoolId: z.string().uuid("Please provide a valid school ID").optional(),
-});
+const updateTeacherSchema = z
+  .object({
+    username: z
+      .string()
+      .min(2, "Username must be at least 2 characters long")
+      .max(50)
+      .optional(),
+    password: z
+      .string()
+      .min(6, "Password must be at least 6 characters long")
+      .max(100)
+      .optional(),
+    email: z.string().email("Please provide a valid email address").optional(),
+    schoolId: z.string().min(1, "School ID is required").optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field must be provided for update",
+  });
 
 module.exports = {
   createTeacherSchema,
