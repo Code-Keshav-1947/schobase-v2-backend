@@ -172,6 +172,7 @@
 
 - `DELETE /api/students/:id` - Delete a student by ID.
   **Role:** Admin, School Admin, Teacher
+<<<<<<< HEAD
   **Notes:** School Admin/Teacher can delete only students in their own school.
 
 - `GET /api/students/class/:classId` - Get students by class ID.
@@ -228,3 +229,12 @@
 - `DELETE /api/teachers/:id` - Delete a teacher by ID.
   **Role:** Admin, School Admin
   **Notes:** School Admin can delete only teachers in their own school. Deleting a teacher also removes the linked user account.
+=======
+
+## Teacher
+
+- GET /api/teachers -
+  **To list teachers** (all schools for Admin; own school for School Admin)
+  **Role:** Admin, School Admin
+  **Optional query parameters:** `page` (default: `1`), `limit` (default: `10`), and `search` (case-insensitive substring match on username or email).
+>>>>>>> 80a4dbcaf3e29f6cadc07e0f8e7446c61060ed80
