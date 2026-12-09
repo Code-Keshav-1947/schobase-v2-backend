@@ -182,7 +182,7 @@
 
 - `GET /api/students/class/:classId` - Get students by class ID.
   **Role:** Admin, School Admin, Teacher
-  **Query params:** `page` (optional), `limit` (optional), `search` (optional)
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional; case-insensitive substring match on student name, username, or email)
   **Notes:** School Admin/Teacher access is limited to classes in their own school.
 
 - `GET /api/students/school/:schoolId` - Get students by school ID.
