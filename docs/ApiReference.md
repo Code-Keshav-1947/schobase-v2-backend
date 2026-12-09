@@ -42,7 +42,7 @@
 
 - `GET /api/schools` - Get all schools.
   **Role:** Admin
-  **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches name/address)
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional; case-insensitive substring match on school name or address)
 
 - `GET /api/schools/:id` - Get school information by ID.
   **Role:** Admin, School Admin, Teacher, Student
