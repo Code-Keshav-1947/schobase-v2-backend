@@ -35,7 +35,7 @@
   **Role:** Public
   **Notes:** Clears auth cookies.
 
-- `GET /api/auth/me` - Get the currently authenticated user.
+- `GET /api/auth/me` - Get the current user's `id`, `username`, `email`, `role`, `createdAt`, and `updatedAt`.
   **Role:** Authenticated user
 
 ## School
