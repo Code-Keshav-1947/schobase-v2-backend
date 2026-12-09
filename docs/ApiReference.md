@@ -25,15 +25,15 @@
 
 ```json
 {
-  "refreshToken": "string"
+  "refreshToken": "string (optional if refreshToken cookie is present)"
 }
 ```
 
-  **Notes:** Send the current refresh token in the JSON body. On success, the response includes a new `accessToken` and `refreshToken`, and both cookies are updated.
+  **Notes:** The refresh token can be sent in the JSON body or via the `refreshToken` cookie. On success, the response includes a new `accessToken` and `refreshToken`, both cookies are updated, and the previous refresh token is revoked.
 
 - `POST /api/auth/logout` - Log out the current session.
   **Role:** Public
-  **Notes:** Clears auth cookies.
+  **Notes:** Revokes the provided refresh token (body or cookie, if present) and clears auth cookies.
 
 - `GET /api/auth/me` - Get the currently authenticated user.
   **Role:** Authenticated user
@@ -86,11 +86,11 @@
 
 - `GET /api/classes` - Get all classes.
   **Role:** Admin
-  **Query params:** `page` (optional), `take` (optional), `search` (optional)
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches class name)
 
 - `GET /api/classes/:id` - Get class information by ID.
   **Role:** Admin, School Admin
-  **Notes:** School Admin access is limited to their own school.
+  **Notes:** School Admin access is limited to classes in their own school.
 
 - `POST /api/classes` - Create a new class.
   **Role:** Admin, School Admin
@@ -106,35 +106,39 @@
 
 - `PUT /api/classes/:id` - Update class information by ID.
   **Role:** Admin, School Admin
+  **Notes:** School Admin can update only classes in their own school. Provide at least one field.
   **Schema:**
 
 ```json
 {
-  "name": "string",
-  "schoolId": "string"
+  "name": "string (optional)",
+  "schoolId": "string (optional)"
 }
 ```
 
 - `DELETE /api/classes/:id` - Delete a class by ID.
   **Role:** Admin, School Admin
+  **Notes:** School Admin can delete only classes in their own school.
 
 - `GET /api/classes/school/:schoolId` - Get classes by school ID.
   **Role:** Admin, School Admin
-  **Notes:** School Admin can access only their own school.
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches class name)
+  **Notes:** School Admin can access only their own school. Returns paginated `{ classes, meta }`.
 
 - `GET /api/classes/teacher/:teacherId` - Get classes by teacher ID.
   **Role:** Admin, School Admin
-  **Notes:** School Admin can access only teachers from their own school.
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches class name)
+  **Notes:** School Admin can access only teachers from their own school. Returns paginated `{ classes, meta }`.
 
 ## Student
 
 - `GET /api/students` - Get all students.
   **Role:** Admin
-  **Query params:** `page` (optional), `limit` (optional), `search` (optional)
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches name/username/email)
 
 - `GET /api/students/:id` - Get student information by ID.
   **Role:** Admin, School Admin, Teacher, Student
-  **Notes:** Admin can access any student. School Admin/Teacher access is limited to students in their own school. Student access is limited to their own record.
+  **Notes:** Admin can access any student. School Admin/Teacher access is limited to students in their own school. Student access is limited to their own profile.
 
 - `POST /api/students` - Create a new student (creates a linked user account and student profile).
   **Role:** Admin, School Admin, Teacher
@@ -148,6 +152,7 @@
   "password": "string",
   "confirmPassword": "string",
   "name": "string",
+  "extraInfo": "string (optional)",
   "schoolId": "string",
   "classId": "string"
 }
@@ -155,7 +160,7 @@
 
 - `PUT /api/students/:id` - Update student information by ID.
   **Role:** Admin, School Admin, Teacher
-  **Notes:** School Admin/Teacher can update only students in their own school. Provide only fields to change; when updating password, include matching `confirmPassword`.
+  **Notes:** School Admin/Teacher can update only students in their own school. Provide at least one field; when updating password, include matching `confirmPassword`.
   **Schema:**
 
 ```json
@@ -165,6 +170,7 @@
   "password": "string (optional)",
   "confirmPassword": "string (optional)",
   "name": "string (optional)",
+  "extraInfo": "string (optional)",
   "schoolId": "string (optional)",
   "classId": "string (optional)"
 }
@@ -172,16 +178,17 @@
 
 - `DELETE /api/students/:id` - Delete a student by ID.
   **Role:** Admin, School Admin, Teacher
-<<<<<<< HEAD
-  **Notes:** School Admin/Teacher can delete only students in their own school.
+  **Notes:** School Admin/Teacher can delete only students in their own school. Deleting a student also removes the linked user account.
 
 - `GET /api/students/class/:classId` - Get students by class ID.
   **Role:** Admin, School Admin, Teacher
-  **Notes:** School Admin access is limited to classes in their own school.
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional)
+  **Notes:** School Admin/Teacher access is limited to classes in their own school.
 
 - `GET /api/students/school/:schoolId` - Get students by school ID.
   **Role:** Admin, School Admin, Teacher
-  **Notes:** School Admin access is limited to their own school.
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional)
+  **Notes:** School Admin/Teacher access is limited to their own school.
 
 ## Teacher
 
@@ -192,6 +199,7 @@
 
 - `GET /api/teachers/school/:schoolId` - Get teachers by school ID.
   **Role:** Admin, School Admin
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches username/email)
   **Notes:** School Admin can access only their own school.
 
 - `GET /api/teachers/:id` - Get teacher information by ID.
@@ -229,12 +237,125 @@
 - `DELETE /api/teachers/:id` - Delete a teacher by ID.
   **Role:** Admin, School Admin
   **Notes:** School Admin can delete only teachers in their own school. Deleting a teacher also removes the linked user account.
-=======
 
-## Teacher
+## School Admin
 
-- GET /api/teachers -
-  **To list teachers** (all schools for Admin; own school for School Admin)
+- `GET /api/school-admins` - Get school admins.
   **Role:** Admin, School Admin
-  **Optional query parameters:** `page` (default: `1`), `limit` (default: `10`), and `search` (case-insensitive substring match on username or email).
->>>>>>> 80a4dbcaf3e29f6cadc07e0f8e7446c61060ed80
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches username/email)
+  **Notes:** Admin receives all school admins; School Admin receives school admins from their own school.
+
+- `GET /api/school-admins/school/:schoolId` - Get school admins by school ID.
+  **Role:** Admin, School Admin
+  **Notes:** School Admin can access only their own school.
+
+- `GET /api/school-admins/:id` - Get school admin information by ID.
+  **Role:** Admin, School Admin
+  **Notes:** School Admin can access only school admins from their own school.
+
+- `POST /api/school-admins` - Create a new school admin (creates a linked user account and school admin profile).
+  **Role:** Admin
+  **Schema:**
+
+```json
+{
+  "username": "string",
+  "email": "string",
+  "password": "string",
+  "schoolId": "string"
+}
+```
+
+- `PUT /api/school-admins/:id` - Update school admin information by ID.
+  **Role:** Admin, School Admin
+  **Notes:** School Admin can update only school admins in their own school and cannot reassign to another school. Provide at least one field.
+  **Schema:**
+
+```json
+{
+  "username": "string (optional)",
+  "email": "string (optional)",
+  "password": "string (optional)",
+  "schoolId": "string (optional)"
+}
+```
+
+- `DELETE /api/school-admins/:id` - Delete a school admin by ID.
+  **Role:** Admin
+  **Notes:** Deleting a school admin also removes the linked user account.
+
+## Admin
+
+- `GET /api/admins` - Get all platform admins.
+  **Role:** Admin
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches username/email)
+
+- `GET /api/admins/:id` - Get admin information by ID.
+  **Role:** Admin
+
+- `POST /api/admins` - Create a new admin (creates a linked user account and admin profile).
+  **Role:** Admin
+  **Schema:**
+
+```json
+{
+  "username": "string",
+  "email": "string",
+  "password": "string"
+}
+```
+
+- `PUT /api/admins/:id` - Update admin information by ID.
+  **Role:** Admin
+  **Notes:** Provide at least one field.
+  **Schema:**
+
+```json
+{
+  "username": "string (optional)",
+  "email": "string (optional)",
+  "password": "string (optional)"
+}
+```
+
+- `DELETE /api/admins/:id` - Delete an admin by ID.
+  **Role:** Admin
+  **Notes:** Deleting an admin also removes the linked user account.
+
+## Notifications
+
+- `GET /api/notifications` - Get notifications for the authenticated user.
+  **Role:** Authenticated user
+  **Query params:** `page` (optional), `limit` (optional), `unreadOnly` (optional, `true|false`)
+
+- `GET /api/notifications/unread-count` - Get unread notification count for the authenticated user.
+  **Role:** Authenticated user
+
+- `PATCH /api/notifications/:id/read` - Mark one notification as read (own notification only).
+  **Role:** Authenticated user
+
+- `PATCH /api/notifications/read-all` - Mark all notifications as read for the authenticated user.
+  **Role:** Authenticated user
+
+- `DELETE /api/notifications/:id` - Delete one notification (own notification only).
+  **Role:** Authenticated user
+
+- `POST /api/notifications` - Create/send a notification.
+  **Role:** Admin, School Admin
+  **Notes:** 
+    - Provide `userId` to notify a single user, or `schoolId` to notify users in a school.
+    - Admin can broadcast to all users only by setting `broadcastAll: true` (explicit, to avoid accidental global sends).
+    - If neither `userId` nor `schoolId` is provided, School Admin defaults to their own school.
+    - School Admin can only target their own school/users and cannot use `broadcastAll`.
+  **Schema:**
+
+```json
+{
+  "title": "string",
+  "message": "string",
+  "type": "string (optional)",
+  "userId": "string (optional)",
+  "schoolId": "string (optional)",
+  "broadcastAll": "boolean (optional)"
+}
+```

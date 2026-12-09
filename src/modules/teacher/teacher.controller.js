@@ -1,5 +1,6 @@
 ﻿const service = require("./teacher.service");
 const compareRoles = require("../../utils/compareRoles");
+const { ForbiddenError, NotFoundError } = require("../../utils/errors");
 
 const getAllTeachers = async (req, res, next) => {
   try {
@@ -25,7 +26,7 @@ const getAllTeachers = async (req, res, next) => {
       return res.status(200).json(teachers);
     }
 
-    return res.status(403).json({ message: "Access denied" });
+    throw new ForbiddenError("Access denied");
   } catch (error) {
     next(error);
   }
@@ -36,9 +37,7 @@ const createTeacher = async (req, res, next) => {
     const { role, schoolId } = req.user;
 
     if (compareRoles(["school_admin"], role) && req.body.schoolId !== schoolId) {
-      return res
-        .status(403)
-        .json({ message: "You can only create teachers for your own school" });
+      throw new ForbiddenError("You can only create teachers for your own school");
     }
 
     const teacher = await service.createTeacher(req.body);
@@ -55,15 +54,15 @@ const getTeacherById = async (req, res, next) => {
 
     const teacher = await service.getTeacherById(id);
     if (!teacher) {
-      return res.status(404).json({ message: "Teacher not found" });
+      throw new NotFoundError("Teacher not found");
     }
 
     if (compareRoles(["school_admin"], role) && teacher.schoolId !== schoolId) {
-      return res.status(403).json({ message: "Access denied" });
+      throw new ForbiddenError("Access denied");
     }
 
     if (!compareRoles(["admin", "school_admin"], role)) {
-      return res.status(403).json({ message: "Access denied" });
+      throw new ForbiddenError("Access denied");
     }
 
     return res.status(200).json(teacher);
@@ -79,14 +78,14 @@ const updateTeacher = async (req, res, next) => {
 
     const existingTeacher = await service.getTeacherById(id);
     if (!existingTeacher) {
-      return res.status(404).json({ message: "Teacher not found" });
+      throw new NotFoundError("Teacher not found");
     }
 
     if (
       compareRoles(["school_admin"], role) &&
       existingTeacher.schoolId !== schoolId
     ) {
-      return res.status(403).json({ message: "Access denied" });
+      throw new ForbiddenError("Access denied");
     }
 
     if (
@@ -94,9 +93,7 @@ const updateTeacher = async (req, res, next) => {
       req.body.schoolId &&
       req.body.schoolId !== schoolId
     ) {
-      return res
-        .status(403)
-        .json({ message: "You can only update teachers for your own school" });
+      throw new ForbiddenError("You can only update teachers for your own school");
     }
 
     const teacher = await service.updateTeacher(id, req.body);
@@ -113,14 +110,14 @@ const deleteTeacher = async (req, res, next) => {
 
     const existingTeacher = await service.getTeacherById(id);
     if (!existingTeacher) {
-      return res.status(404).json({ message: "Teacher not found" });
+      throw new NotFoundError("Teacher not found");
     }
 
     if (
       compareRoles(["school_admin"], role) &&
       existingTeacher.schoolId !== schoolId
     ) {
-      return res.status(403).json({ message: "Access denied" });
+      throw new ForbiddenError("Access denied");
     }
 
     await service.deleteTeacher(id);
@@ -140,9 +137,7 @@ const getTeachersBySchoolId = async (req, res, next) => {
       compareRoles(["school_admin"], role) &&
       String(schoolId) !== String(requestedSchoolId)
     ) {
-      return res
-        .status(403)
-        .json({ message: "You can only access teachers for your own school" });
+      throw new ForbiddenError("You can only access teachers for your own school");
     }
 
     const teachers = await service.getTeachersBySchoolId(

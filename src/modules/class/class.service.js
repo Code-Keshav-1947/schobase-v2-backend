@@ -1,116 +1,81 @@
-const getAllClasses = async (page = 1, limit = 10, search = "") => {
-  try {
-    const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-    const parsedLimit = Math.max(1, parseInt(limit, 10) || 10);
-    const offset = (parsedPage - 1) * parsedLimit;
+﻿const db = require("../prisma/db");
 
-    const where = search
-      ? {
-          OR: [
-            { name: { contains: search, mode: "insensitive" } },
-            { description: { contains: search, mode: "insensitive" } },
-          ],
-        }
-      : {};
+const buildWhere = (search, schoolId, teacherId) => {
+  const where = {};
+  if (schoolId) where.schoolId = schoolId;
+  if (teacherId) where.teachers = { some: { id: teacherId } };
+  if (search) where.name = { contains: search, mode: "insensitive" };
+  return where;
+};
 
-    const classes = await prisma.class.findMany({
+const listClasses = async ({ page = 1, limit = 10, search = "", schoolId, teacherId } = {}) => {
+  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+  const parsedLimit = Math.max(1, parseInt(limit, 10) || 10);
+  const offset = (parsedPage - 1) * parsedLimit;
+  const where = buildWhere(search, schoolId, teacherId);
+
+  const [classes, total] = await Promise.all([
+    db.class.findMany({
       where,
       skip: offset,
       take: parsedLimit,
-    });
+      orderBy: { createdAt: "desc" },
+    }),
+    db.class.count({ where }),
+  ]);
 
-    const total = await prisma.class.count({ where });
-
-    return {
-      classes,
-      meta: {
-        total,
-        page: parsedPage,
-        limit: parsedLimit,
-        totalPages: Math.ceil(total / parsedLimit),
-      },
-    };
-  } catch (error) {
-    console.error("Error fetching classes:", error);
-    throw new Error("Error fetching classes");
-  }
+  return {
+    classes,
+    meta: {
+      total,
+      page: parsedPage,
+      limit: parsedLimit,
+      totalPages: Math.ceil(total / parsedLimit),
+    },
+  };
 };
 
+const getAllClasses = async (page = 1, limit = 10, search = "") =>
+  listClasses({ page, limit, search });
+
 const getClassById = async (id) => {
-  try {
-    const classData = await prisma.class.findUnique({
-      where: { id },
-    });
-    if (!classData) {
-      throw new Error("Class not found");
-    }
-    return classData;
-  } catch (error) {
-    throw new Error("Error fetching class by ID");
-  }
+  return await db.class.findUnique({
+    where: { id },
+  });
 };
 
 const createClass = async (classData) => {
-  try {
-    const newClass = await prisma.class.create({
-      data: classData,
-    });
-    return newClass;
-  } catch (error) {
-    throw new Error("Error creating class");
-  }
+  return await db.class.create({
+    data: classData,
+  });
 };
 
 const updateClass = async (id, classData) => {
-  try {
-    const updatedClass = await prisma.class.update({
-      where: { id },
-      data: classData,
-    });
-    return updatedClass;
-  } catch (error) {
-    throw new Error("Error updating class");
-  }
+  return await db.class.update({
+    where: { id },
+    data: classData,
+  });
 };
 
 const deleteClass = async (id) => {
-  try {
-    await prisma.class.delete({
-      where: { id },
-    });
-    return { message: "Class deleted successfully" };
-  } catch (error) {
-    throw new Error("Error deleting class");
-  }
+  await db.class.delete({
+    where: { id },
+  });
+  return { message: "Class deleted successfully" };
 };
 
-const getAllClassesForSchool = async (schoolId) => {
-  try {
-    const classes = await prisma.class.findMany({
-      where: { schoolId },
-    });
-    return classes;
-  } catch (error) {
-    throw new Error("Error fetching classes for school");
-  }
+const getAllClassesForSchool = async (schoolId, page = 1, limit = 10, search = "") =>
+  listClasses({ page, limit, search, schoolId });
+
+const getTeacherForClassAccess = async (teacherId) => {
+  return await db.teacher.findUnique({
+    where: { id: teacherId },
+    select: { id: true, schoolId: true },
+  });
 };
 
-const getAllClassesForTeacher = async (teacherId) => {
-  try {
-    const classes = await prisma.class.findMany({
-      where: {
-        teachers: {
-          some: {
-            id: teacherId,
-          },
-        },
-      },
-    });
-    return classes;
-  } catch (error) {
-    throw new Error("Error fetching classes for teacher");
-  }
-};
+const getAllClassesForTeacher = async (teacherId, page = 1, limit = 10, search = "") =>
+  listClasses({ page, limit, search, teacherId });
 
 module.exports = {
   getAllClasses,
@@ -119,5 +84,6 @@ module.exports = {
   updateClass,
   deleteClass,
   getAllClassesForSchool,
+  getTeacherForClassAccess,
   getAllClassesForTeacher,
 };

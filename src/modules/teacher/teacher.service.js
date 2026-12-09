@@ -1,8 +1,8 @@
-﻿const bcrypt = require("bcryptjs");
-const db = require("../prisma/db");
+﻿const db = require("../prisma/db");
+const { hashPassword } = require("../../utils/password");
 
 const createTeacher = async (teacherData) => {
-  const hashedPassword = await bcrypt.hash(teacherData.password, 10);
+  const hashedPassword = await hashPassword(teacherData.password);
 
   return await db.$transaction(async (tx) => {
     const user = await tx.user.create({
@@ -29,27 +29,45 @@ const createTeacher = async (teacherData) => {
 };
 
 const getAllTeachers = async (page = 1, limit = 10, search = "") => {
-  const skip = (page - 1) * limit;
+  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+  const parsedLimit = Math.max(1, parseInt(limit, 10) || 10);
+  const skip = (parsedPage - 1) * parsedLimit;
 
-  return await db.teacher.findMany({
-    skip,
-    take: limit,
-    where: search
-      ? {
-          user: {
-            OR: [
-              { username: { contains: search, mode: "insensitive" } },
-              { email: { contains: search, mode: "insensitive" } },
-            ],
-          },
-        }
-      : undefined,
-    include: {
-      user: {
-        select: { id: true, email: true, username: true, role: true },
+  const where = search
+    ? {
+        user: {
+          OR: [
+            { username: { contains: search, mode: "insensitive" } },
+            { email: { contains: search, mode: "insensitive" } },
+          ],
+        },
+      }
+    : undefined;
+
+  const [teachers, total] = await Promise.all([
+    db.teacher.findMany({
+      skip,
+      take: parsedLimit,
+      where,
+      orderBy: { createdAt: "desc" },
+      include: {
+        user: {
+          select: { id: true, email: true, username: true, role: true },
+        },
       },
+    }),
+    db.teacher.count({ where }),
+  ]);
+
+  return {
+    teachers,
+    meta: {
+      total,
+      page: parsedPage,
+      limit: parsedLimit,
+      totalPages: Math.ceil(total / parsedLimit),
     },
-  });
+  };
 };
 
 const getTeacherById = async (id) => {
@@ -71,7 +89,7 @@ const updateTeacher = async (id, teacherData) => {
     userUpdateData.username = teacherData.username;
   }
   if (teacherData.password !== undefined) {
-    userUpdateData.password = await bcrypt.hash(teacherData.password, 10);
+    userUpdateData.password = await hashPassword(teacherData.password);
   }
 
   return await db.teacher.update({
@@ -118,30 +136,48 @@ const getTeachersBySchoolId = async (
   limit = 10,
   search = ""
 ) => {
-  const skip = (page - 1) * limit;
+  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+  const parsedLimit = Math.max(1, parseInt(limit, 10) || 10);
+  const skip = (parsedPage - 1) * parsedLimit;
 
-  return await db.teacher.findMany({
-    skip,
-    take: limit,
-    where: {
-      schoolId,
-      ...(search
-        ? {
-            user: {
-              OR: [
-                { username: { contains: search, mode: "insensitive" } },
-                { email: { contains: search, mode: "insensitive" } },
-              ],
-            },
-          }
-        : {}),
-    },
-    include: {
-      user: {
-        select: { id: true, email: true, username: true, role: true },
+  const where = {
+    schoolId,
+    ...(search
+      ? {
+          user: {
+            OR: [
+              { username: { contains: search, mode: "insensitive" } },
+              { email: { contains: search, mode: "insensitive" } },
+            ],
+          },
+        }
+      : {}),
+  };
+
+  const [teachers, total] = await Promise.all([
+    db.teacher.findMany({
+      skip,
+      take: parsedLimit,
+      where,
+      orderBy: { createdAt: "desc" },
+      include: {
+        user: {
+          select: { id: true, email: true, username: true, role: true },
+        },
       },
+    }),
+    db.teacher.count({ where }),
+  ]);
+
+  return {
+    teachers,
+    meta: {
+      total,
+      page: parsedPage,
+      limit: parsedLimit,
+      totalPages: Math.ceil(total / parsedLimit),
     },
-  });
+  };
 };
 
 module.exports = {

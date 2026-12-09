@@ -1,12 +1,79 @@
-const db = require("../prisma/db");
+﻿const db = require("../prisma/db");
 const jwt = require("jsonwebtoken");
 const { comparePasswords } = require("../../utils/password");
-const { UnauthorizedError } = require("../../utils/errors");
+const { UnauthorizedError, BadRequestError } = require("../../utils/errors");
 const { generateRefreshToken, hashRefreshToken } = require("../../utils/token");
 
 const User = db.user;
-
 const ACCESS_SECRET = process.env.ACCESS_TOKEN_SECRET;
+
+const getProfileForUser = async (user) => {
+  let profileInstance;
+
+  if (user.role === "ADMIN") {
+    profileInstance = await db.admin.findUnique({
+      where: { userId: user.id },
+    });
+    if (!profileInstance) {
+      throw new UnauthorizedError("Admin profile not found");
+    }
+    return profileInstance;
+  }
+
+  if (user.role === "SCHOOL_ADMIN") {
+    profileInstance = await db.schoolAdmin.findUnique({
+      where: { userId: user.id },
+    });
+    if (!profileInstance) {
+      throw new UnauthorizedError("School admin profile not found");
+    }
+    return profileInstance;
+  }
+
+  if (user.role === "TEACHER") {
+    profileInstance = await db.teacher.findUnique({
+      where: { userId: user.id },
+    });
+    if (!profileInstance) {
+      throw new UnauthorizedError("Teacher profile not found");
+    }
+    return profileInstance;
+  }
+
+  if (user.role === "STUDENT") {
+    profileInstance = await db.student.findUnique({
+      where: { userId: user.id },
+    });
+    if (!profileInstance) {
+      throw new UnauthorizedError("Student profile not found");
+    }
+    return profileInstance;
+  }
+
+  throw new UnauthorizedError("Unsupported user role");
+};
+
+const buildAccessTokenPayload = (user, profileInstance) => ({
+  userId: user.id,
+  role: user.role,
+  schoolId: profileInstance.schoolId || null,
+  profileInstanceId: profileInstance.id,
+});
+
+const createRefreshTokenRecord = async (userId, tx = db) => {
+  const refreshToken = generateRefreshToken();
+  const tokenHash = hashRefreshToken(refreshToken);
+
+  await tx.refreshToken.create({
+    data: {
+      tokenHash,
+      userId,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  return refreshToken;
+};
 
 const login = async (identifier, password) => {
   const user = await User.findFirst({
@@ -23,65 +90,23 @@ const login = async (identifier, password) => {
   if (!isPasswordValid) {
     throw new UnauthorizedError("Invalid credentials");
   }
-  let profileInstance;
-  if (user.role === "ADMIN") {
-    profileInstance = await db.admin.findUnique({
-      where: { userId: user.id },
-    });
-    if (!profileInstance) {
-      throw new UnauthorizedError("Admin not found");
-    }
-  }
-  if (user.role === "SCHOOL_ADMIN") {
-    profileInstance = await db.schoolAdmin.findUnique({
-      where: { userId: user.id },
-    });
-    if (!profileInstance) {
-      throw new UnauthorizedError("School admin not found");
-    }
-  }
-  if (user.role === "TEACHER") {
-    profileInstance = await db.teacher.findUnique({
-      where: { userId: user.id },
-    });
-    if (!profileInstance) {
-      throw new UnauthorizedError("Teacher not found");
-    }
-  }
-  if (user.role === "STUDENT") {
-    profileInstance = await db.student.findUnique({
-      where: { userId: user.id },
-    });
-    if (!profileInstance) {
-      throw new UnauthorizedError("Student not found");
-    }
-  }
-  const schoolId = profileInstance.schoolId;
 
-  const accessToken = jwt.sign(
-    {
-      userId: user.id,
-      role: user.role,
-      schoolId: schoolId,
-      profileInstanceId: profileInstance.id,
-    },
-    ACCESS_SECRET,
-    { expiresIn: "15m" }
-  );
+  const profileInstance = await getProfileForUser(user);
 
-  const refreshToken = generateRefreshToken();
-  const hashedRefreshToken = hashRefreshToken(refreshToken);
-  await db.refreshToken.create({
-    data: {
-      tokenHash: hashedRefreshToken,
-      userId: user.id,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
-    },
+  const accessToken = jwt.sign(buildAccessTokenPayload(user, profileInstance), ACCESS_SECRET, {
+    expiresIn: "15m",
   });
+
+  const refreshToken = await createRefreshTokenRecord(user.id);
+
   return { accessToken, refreshToken };
 };
 
 const refreshToken = async (token) => {
+  if (!token || typeof token !== "string") {
+    throw new BadRequestError("Refresh token is required");
+  }
+
   const hashedUserToken = hashRefreshToken(token);
   const storedToken = await db.refreshToken.findUnique({
     where: {
@@ -109,10 +134,13 @@ const refreshToken = async (token) => {
     throw new UnauthorizedError("User not found");
   }
 
-  const result = await db.$transaction(async (tx) => {
+  const profileInstance = await getProfileForUser(user);
+
+  const newRefreshToken = await db.$transaction(async (tx) => {
     const revoked = await tx.refreshToken.updateMany({
       where: {
         id: storedToken.id,
+        revokeAt: null,
         expiresAt: {
           gt: new Date(),
         },
@@ -120,66 +148,37 @@ const refreshToken = async (token) => {
       data: { revokeAt: new Date() },
     });
 
-    const newRefreshToken = generateRefreshToken();
-    const hashedNewRefreshToken = hashRefreshToken(newRefreshToken);
-    await tx.refreshToken.create({
-      data: {
-        tokenHash: hashedNewRefreshToken,
-        userId: user.id,
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
-      },
-    });
     if (revoked.count !== 1) {
       throw new UnauthorizedError(
         "Refresh token is no longer valid or has been revoked"
       );
     }
-    return newRefreshToken;
+
+    return createRefreshTokenRecord(user.id, tx);
   });
 
-  let profileInstance;
-  let classId;
-  if (user.role === "SCHOOL_ADMIN") {
-    profileInstance = await db.schoolAdmin.findUnique({
-      where: { userId: user.id },
-    });
-    if (!profileInstance) {
-      throw new UnauthorizedError("School admin not found");
-    }
-  }
-  if (user.role === "TEACHER") {
-    profileInstance = await db.teacher.findUnique({
-      where: { userId: user.id },
-    });
-    if (!profileInstance) {
-      throw new UnauthorizedError("Teacher not found");
-    }
-  }
-  if (user.role === "STUDENT") {
-    profileInstance = await db.student.findUnique({
-      where: { userId: user.id },
-    });
-    if (!profileInstance) {
-      throw new UnauthorizedError("Student not found");
-    }
-  }
-  if (!profileInstance) {
-    throw new UnauthorizedError("Profile instance not found");
-  }
+  const accessToken = jwt.sign(buildAccessTokenPayload(user, profileInstance), ACCESS_SECRET, {
+    expiresIn: "15m",
+  });
 
-  const accessToken = jwt.sign(
-    {
-      userId: user.id,
-      role: user.role,
-      schoolId: profileInstance.schoolId,
-      profileInstanceId: profileInstance.id,
-    },
-    ACCESS_SECRET,
-    { expiresIn: "15m" }
-  );
-
-  return { accessToken, refreshToken: result };
+  return { accessToken, refreshToken: newRefreshToken };
 };
+
+const revokeRefreshToken = async (token) => {
+  if (!token || typeof token !== "string") return;
+
+  const tokenHash = hashRefreshToken(token);
+  await db.refreshToken.updateMany({
+    where: {
+      tokenHash,
+      revokeAt: null,
+    },
+    data: {
+      revokeAt: new Date(),
+    },
+  });
+};
+
 const getMe = async (userId) => {
   const user = await User.findUnique({
     where: { id: userId },
@@ -203,5 +202,6 @@ const getMe = async (userId) => {
 module.exports = {
   login,
   refreshToken,
+  revokeRefreshToken,
   getMe,
 };

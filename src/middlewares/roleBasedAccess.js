@@ -1,16 +1,26 @@
-const {unauthorizedError,ForbiddenError} = require('../utils/errors');
-const roleBasedAccess = (allowedRoles) => {
+﻿const { UnauthorizedError, ForbiddenError } = require("../utils/errors");
+
+const roleBasedAccess = (allowedRoles = []) => {
   return (req, res, next) => {
-    let userRole = req.user.role; 
-    if (!userRole) {
-      throw new unauthorizedError("Access denied. User role not found.");
+    try {
+      const userRole = req.user?.role;
+      if (!userRole) {
+        throw new UnauthorizedError("Access denied. User role not found.");
+      }
+
+      const normalizedUserRole = String(userRole).toLowerCase();
+      const normalizedAllowedRoles = allowedRoles.map((role) =>
+        String(role).toLowerCase()
+      );
+
+      if (!normalizedAllowedRoles.includes(normalizedUserRole)) {
+        throw new ForbiddenError("Access denied. Insufficient permissions.");
+      }
+
+      next();
+    } catch (error) {
+      next(error);
     }
-    userRole = userRole.toLowerCase(); // Convert the user's role to lowercase for comparison
-    allowedRoles = allowedRoles.map(role => role.toLowerCase()); // Convert allowed roles to lowercase for comparison
-    if (!allowedRoles.includes(userRole)) {
-      throw new ForbiddenError("Access denied. Insufficient permissions.");
-    }
-    next();
   };
 };
 
