@@ -130,7 +130,7 @@
 
 - `GET /api/students` - Get all students.
   **Role:** Admin
-  **Query params:** `page` (optional), `limit` (optional), `search` (optional)
+  **Query params:** `page` (default: `1`), `limit` (default: `10`). The `search` parameter does not filter this endpoint.
 
 - `GET /api/students/:id` - Get student information by ID.
   **Role:** Admin, School Admin, Teacher, Student
