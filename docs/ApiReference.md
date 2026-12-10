@@ -204,6 +204,7 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
   **Role:** Admin, School Admin
   **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches username/email)
   **Notes:** Admin receives all teachers; School Admin receives teachers from their own school.
+  **Response:** `{ teachers, meta: { total, page, limit, totalPages } }`.
 
 - `GET /api/teachers/school/:schoolId` - Get teachers by school ID.
   **Role:** Admin, School Admin
