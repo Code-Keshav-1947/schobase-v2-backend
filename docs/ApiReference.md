@@ -43,14 +43,14 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
   **Role:** Public
   **Notes:** Revokes the provided refresh token (body or cookie, if present) and clears auth cookies.
 
-- `GET /api/auth/me` - Get the currently authenticated user.
+- `GET /api/auth/me` - Get the current user's `id`, `username`, `email`, `role`, `createdAt`, and `updatedAt`.
   **Role:** Authenticated user
 
 ## School
 
 - `GET /api/schools` - Get all schools.
   **Role:** Admin
-  **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches name/address)
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional; case-insensitive substring match on school name or address)
 
 - `GET /api/schools/:id` - Get school information by ID.
   **Role:** Admin, School Admin, Teacher, Student
