@@ -46,7 +46,7 @@
 
 - `GET /api/schools/:id` - Get school information by ID.
   **Role:** Admin, School Admin, Teacher, Student
-  **Notes:** Admin can access any school; other roles can access only their own school.
+  **Notes:** Admin can access any school; other roles can access only their own school. An authorized request for a school that does not exist returns HTTP 404 (`School not found`).
 
 - `POST /api/schools` - Create a new school.
   **Role:** Admin
