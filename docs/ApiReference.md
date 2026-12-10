@@ -247,6 +247,7 @@
 
 - `GET /api/school-admins/school/:schoolId` - Get school admins by school ID.
   **Role:** Admin, School Admin
+  **Query params:** `page` (default `1`), `limit` (default `10`), `search` (optional; case-insensitive substring match on username or email)
   **Notes:** School Admin can access only their own school.
 
 - `GET /api/school-admins/:id` - Get school admin information by ID.
