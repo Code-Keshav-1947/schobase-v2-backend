@@ -344,6 +344,7 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
 
 - `PATCH /api/notifications/read-all` - Mark all notifications as read for the authenticated user.
   **Role:** Authenticated user
+  **Response:** `{ updated: number }` (the number of unread notifications marked as read; `0` if none were unread).
 
 - `DELETE /api/notifications/:id` - Delete one notification (own notification only).
   **Role:** Authenticated user
