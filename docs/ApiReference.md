@@ -330,6 +330,7 @@
 
 - `GET /api/notifications/unread-count` - Get unread notification count for the authenticated user.
   **Role:** Authenticated user
+  **Response:** `{ unreadCount: number }` (returns `0` when there are no unread notifications).
 
 - `PATCH /api/notifications/:id/read` - Mark one notification as read (own notification only).
   **Role:** Authenticated user
