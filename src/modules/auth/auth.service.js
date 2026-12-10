@@ -3,9 +3,12 @@ const jwt = require("jsonwebtoken");
 const { comparePasswords } = require("../../utils/password");
 const { UnauthorizedError, BadRequestError } = require("../../utils/errors");
 const { generateRefreshToken, hashRefreshToken } = require("../../utils/token");
+const { loadConfig } = require("../../config/env");
 
 const User = db.user;
-const ACCESS_SECRET = process.env.ACCESS_TOKEN_SECRET;
+const ACCESS_TOKEN_TTL = "15m";
+
+const getAccessSecret = () => loadConfig().accessTokenSecret;
 
 const getProfileForUser = async (user) => {
   let profileInstance;
@@ -93,9 +96,14 @@ const login = async (identifier, password) => {
 
   const profileInstance = await getProfileForUser(user);
 
-  const accessToken = jwt.sign(buildAccessTokenPayload(user, profileInstance), ACCESS_SECRET, {
-    expiresIn: "15m",
-  });
+  const accessToken = jwt.sign(
+    buildAccessTokenPayload(user, profileInstance),
+    getAccessSecret(),
+    {
+      expiresIn: ACCESS_TOKEN_TTL,
+      algorithm: "HS256",
+    }
+  );
 
   const refreshToken = await createRefreshTokenRecord(user.id);
 
@@ -157,9 +165,14 @@ const refreshToken = async (token) => {
     return createRefreshTokenRecord(user.id, tx);
   });
 
-  const accessToken = jwt.sign(buildAccessTokenPayload(user, profileInstance), ACCESS_SECRET, {
-    expiresIn: "15m",
-  });
+  const accessToken = jwt.sign(
+    buildAccessTokenPayload(user, profileInstance),
+    getAccessSecret(),
+    {
+      expiresIn: ACCESS_TOKEN_TTL,
+      algorithm: "HS256",
+    }
+  );
 
   return { accessToken, refreshToken: newRefreshToken };
 };
@@ -189,6 +202,10 @@ const getMe = async (userId) => {
       role: true,
       createdAt: true,
       updatedAt: true,
+      admin: { select: { id: true } },
+      schoolAdmin: { select: { id: true, schoolId: true, school: { select: { id: true, name: true } } } },
+      teacher: { select: { id: true, schoolId: true, school: { select: { id: true, name: true } } } },
+      student: { select: { id: true, schoolId: true, classId: true, school: { select: { id: true, name: true } } } },
     },
   });
 
@@ -196,7 +213,20 @@ const getMe = async (userId) => {
     throw new UnauthorizedError("User not found");
   }
 
-  return user;
+  const profile = user.admin || user.schoolAdmin || user.teacher || user.student || null;
+
+  return {
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    role: user.role,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+    profileId: profile?.id || null,
+    schoolId: profile?.schoolId || null,
+    schoolName: profile?.school?.name || null,
+    classId: user.student?.classId || null,
+  };
 };
 
 module.exports = {

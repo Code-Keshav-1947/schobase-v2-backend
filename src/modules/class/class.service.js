@@ -1,4 +1,5 @@
 ﻿const db = require("../prisma/db");
+const { parsePagination } = require("../../utils/pagination");
 
 const buildWhere = (search, schoolId, teacherId) => {
   const where = {};
@@ -9,8 +10,7 @@ const buildWhere = (search, schoolId, teacherId) => {
 };
 
 const listClasses = async ({ page = 1, limit = 10, search = "", schoolId, teacherId } = {}) => {
-  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-  const parsedLimit = Math.max(1, parseInt(limit, 10) || 10);
+  const { page: parsedPage, limit: parsedLimit } = parsePagination(page, limit);
   const offset = (parsedPage - 1) * parsedLimit;
   const where = buildWhere(search, schoolId, teacherId);
 

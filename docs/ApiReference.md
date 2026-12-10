@@ -1,8 +1,16 @@
 ﻿# Schobase Backend Api Reference
 
-## Health check
+## Operations
 
-- `GET /health` - Returns HTTP 200 with `status: "ok"`, an ISO 8601 UTC `timestamp`, and `healthy: true`. No authentication is required. This checks HTTP availability, not the database connection.
+- `GET /health` - Liveness probe. Returns HTTP 200 with `status: "ok"`, an ISO 8601 UTC `timestamp`, and `healthy: true`. No authentication is required. This checks HTTP availability, not the database connection.
+
+- `GET /ready` - Readiness probe. Checks PostgreSQL connectivity and returns HTTP 200 with `ready: true` and `checks.database: "up"`, or HTTP 503 with `ready: false` and `checks.database: "down"`.
+
+Every response includes an `X-Request-ID` header. Clients may send their own `X-Request-ID` (1-64 characters: letters, digits, `.`, `_`, or `-`); otherwise the API generates one and includes it in error responses as `requestId`.
+
+Paginated list endpoints accept `page` (minimum 1, default 1) and `limit` (minimum 1, maximum 100, default 10). Out-of-range or invalid values are normalized.
+
+Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit-*` headers when the brute-force limit is exceeded.
 
 ## Authentication
 

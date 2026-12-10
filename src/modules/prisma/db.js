@@ -1,9 +1,12 @@
 const { PrismaClient } = require("@prisma/client");
 const { PrismaPg } = require("@prisma/adapter-pg");
+const { loadConfig } = require("../../config/env");
 
 const globalForPrisma = globalThis;
+const config = loadConfig();
+
 const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: config.databaseUrl,
 });
 
 const prisma =
@@ -11,12 +14,12 @@ const prisma =
   new PrismaClient({
     adapter,
     log:
-      process.env.NODE_ENV === "development"
+      config.nodeEnv === "development"
         ? ["query", "info", "warn", "error"]
         : ["error"],
   });
 
-if (process.env.NODE_ENV !== "production") {
+if (config.nodeEnv !== "production") {
   globalForPrisma.prisma = prisma;
 }
 module.exports = prisma;

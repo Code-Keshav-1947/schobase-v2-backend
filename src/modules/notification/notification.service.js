@@ -1,4 +1,5 @@
 ﻿const db = require("../prisma/db");
+const { parsePagination } = require("../../utils/pagination");
 
 const notificationSelect = {
   id: true,
@@ -15,8 +16,7 @@ const notificationSelect = {
 };
 
 const getNotificationsForUser = async (userId, { page = 1, limit = 10, unreadOnly = false } = {}) => {
-  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-  const parsedLimit = Math.max(1, parseInt(limit, 10) || 10);
+  const { page: parsedPage, limit: parsedLimit } = parsePagination(page, limit);
   const skip = (parsedPage - 1) * parsedLimit;
 
   const where = {

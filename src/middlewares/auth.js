@@ -1,22 +1,28 @@
 ﻿const jwt = require("jsonwebtoken");
 const { UnauthorizedError } = require("../utils/errors");
+const { loadConfig } = require("../config/env");
+
 const authenticate = (req, res, next) => {
   try {
     const cookies = req.cookies;
-    if (cookies && cookies.accessToken) {
-      req.headers.authorization = `Bearer ${cookies.accessToken}`;
-    }
+    const cookieToken = cookies && typeof cookies.accessToken === "string" ? cookies.accessToken : null;
     const authHeader = req.headers.authorization;
-    const [scheme, token] = authHeader ? authHeader.split(" ") : [null, null];
+    const [scheme, bearerToken] =
+      typeof authHeader === "string" ? authHeader.split(" ") : [null, null];
 
-    if (scheme !== "Bearer") {
-      throw new UnauthorizedError("Access denied. Invalid token format.");
-    }
+    const token =
+      scheme === "Bearer" && typeof bearerToken === "string" && bearerToken
+        ? bearerToken
+        : cookieToken;
+
     if (!token) {
       throw new UnauthorizedError("Access denied. No token provided.");
     }
 
-    const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+    const { accessTokenSecret } = loadConfig();
+    const decoded = jwt.verify(token, accessTokenSecret, {
+      algorithms: ["HS256"],
+    });
     req.user = decoded;
     next();
   } catch (error) {

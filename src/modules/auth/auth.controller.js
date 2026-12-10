@@ -1,19 +1,26 @@
 ﻿const authService = require("./auth.service");
 const { UnauthorizedError } = require("../../utils/errors");
+const { loadConfig } = require("../../config/env");
 
-const cookieOptions = {
+const refreshCookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV !== "development",
+  secure: loadConfig().nodeEnv !== "development",
   sameSite: "strict",
+  path: "/",
   maxAge: 7 * 24 * 60 * 60 * 1000,
+};
+
+const accessCookieOptions = {
+  ...refreshCookieOptions,
+  maxAge: 15 * 60 * 1000,
 };
 
 const getRefreshTokenFromRequest = (req) =>
   req.body?.refreshToken || req.cookies?.refreshToken;
 
 const setAuthCookies = (res, { accessToken, refreshToken }) => {
-  res.cookie("refreshToken", refreshToken, cookieOptions);
-  res.cookie("accessToken", accessToken, cookieOptions);
+  res.cookie("refreshToken", refreshToken, refreshCookieOptions);
+  res.cookie("accessToken", accessToken, accessCookieOptions);
 };
 
 const login = async (req, res, next) => {

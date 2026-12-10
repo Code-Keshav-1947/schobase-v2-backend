@@ -1,5 +1,6 @@
 ﻿const db = require("../prisma/db");
 const { hashPassword } = require("../../utils/password");
+const { parsePagination } = require("../../utils/pagination");
 
 const studentUserSelect = {
   id: true,
@@ -20,8 +21,7 @@ const buildSearchWhere = (search) => {
 };
 
 const getAllStudents = async (page = 1, limit = 10, search = "") => {
-  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-  const parsedLimit = Math.max(1, parseInt(limit, 10) || 10);
+  const { page: parsedPage, limit: parsedLimit } = parsePagination(page, limit);
   const skip = (parsedPage - 1) * parsedLimit;
   const where = buildSearchWhere(search);
 
@@ -139,8 +139,7 @@ const deleteStudent = async (id) => {
 };
 
 const getStudentsBySchoolId = async (schoolId, page = 1, limit = 10, search = "") => {
-  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-  const parsedLimit = Math.max(1, parseInt(limit, 10) || 10);
+  const { page: parsedPage, limit: parsedLimit } = parsePagination(page, limit);
   const skip = (parsedPage - 1) * parsedLimit;
   const where = { schoolId, ...buildSearchWhere(search) };
 
@@ -167,8 +166,7 @@ const getStudentsBySchoolId = async (schoolId, page = 1, limit = 10, search = ""
 };
 
 const getStudentsByClassId = async (classId, page = 1, limit = 10, search = "") => {
-  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-  const parsedLimit = Math.max(1, parseInt(limit, 10) || 10);
+  const { page: parsedPage, limit: parsedLimit } = parsePagination(page, limit);
   const skip = (parsedPage - 1) * parsedLimit;
   const where = { classId, ...buildSearchWhere(search) };
 
