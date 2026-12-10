@@ -297,7 +297,7 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
 
 - `GET /api/admins` - Get all platform admins.
   **Role:** Admin
-  **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches username/email)
+  **Query params:** `page` (default `1`), `limit` (default `10`), `search` (optional; matches username/email)
 
 - `GET /api/admins/:id` - Get admin information by ID.
   **Role:** Admin
