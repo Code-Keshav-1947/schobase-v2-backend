@@ -197,6 +197,7 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
   **Role:** Admin, School Admin, Teacher
   **Query params:** `page` (optional), `limit` (optional), `search` (optional)
   **Notes:** School Admin/Teacher access is limited to their own school.
+  **Response:** `{ students, meta: { total, page, limit, totalPages } }`; `students` can be empty even when `meta.total` is nonzero if the requested page is past the last page.
 
 ## Teacher
 
