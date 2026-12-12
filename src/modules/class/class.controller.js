@@ -5,7 +5,7 @@ const { ForbiddenError, NotFoundError } = require("../../utils/errors");
 const ensureSchoolAdminOwnsSchool = (req, schoolId) => {
   const { role, schoolId: userSchoolId } = req.user;
   if (
-    compareRoles(["school_admin"], role) &&
+    (compareRoles(["school_admin"], role) || compareRoles(["teacher"], role)) &&
     String(userSchoolId) !== String(schoolId)
   ) {
     throw new ForbiddenError("Access denied. You can only access your own school.");

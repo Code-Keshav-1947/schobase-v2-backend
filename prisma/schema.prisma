@@ -18,6 +18,13 @@ enum Role {
   ADMIN
 }
 
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
 model User {
   id            String         @id @default(cuid())
   email         String         @unique
@@ -49,17 +56,18 @@ model RefreshToken {
 }
 
 model Student {
-  id        String   @id @default(cuid())
-  name      String
-  extraInfo String?
-  user      User     @relation(fields: [userId], references: [id])
-  userId    String   @unique
-  school    School   @relation(fields: [schoolId], references: [id])
-  schoolId  String
-  class     Class    @relation(fields: [classId], references: [id])
-  classId   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String       @id @default(cuid())
+  name        String
+  extraInfo   String?
+  user        User         @relation(fields: [userId], references: [id])
+  userId      String       @unique
+  school      School       @relation(fields: [schoolId], references: [id])
+  schoolId    String
+  class       Class        @relation(fields: [classId], references: [id])
+  classId     String
+  attendances Attendance[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 }
 
 model Teacher {
@@ -104,6 +112,7 @@ model School {
   schoolAdmins    SchoolAdmin[]
   classes         Class[]
   notifications   Notification[]
+  attendances     Attendance[]
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 }
@@ -129,12 +138,34 @@ model Notification {
 }
 
 model Class {
-  id        String    @id @default(cuid())
-  name      String
-  school    School    @relation(fields: [schoolId], references: [id])
+  id          String       @id @default(cuid())
+  name        String
+  school      School       @relation(fields: [schoolId], references: [id])
+  schoolId    String
+  students    Student[]
+  teachers    Teacher[]
+  attendances Attendance[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Attendance {
+  id        String           @id @default(cuid())
+  date      DateTime
+  status    AttendanceStatus
+  note      String?
+  student   Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId String
+  class     Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classId   String
+  school    School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   schoolId  String
-  students  Student[]
-  teachers  Teacher[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  markedBy  String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([studentId, classId, date])
+  @@index([classId, date])
+  @@index([schoolId, date])
+  @@index([studentId, date])
 }
