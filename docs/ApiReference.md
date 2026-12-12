@@ -130,7 +130,7 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
 
 - `GET /api/classes/school/:schoolId` - Get classes by school ID.
   **Role:** Admin, School Admin
-  **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches class name)
+  **Query params:** `page` (optional), `limit` (optional), `search` (optional; case-insensitive substring match on class name)
   **Notes:** School Admin can access only their own school. Returns paginated `{ classes, meta }`.
 
 - `GET /api/classes/teacher/:teacherId` - Get classes by teacher ID.
