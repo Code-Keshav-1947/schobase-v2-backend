@@ -2,7 +2,7 @@ const z = require("zod");
 
 const statusEnum = z.enum(["PRESENT", "ABSENT", "LATE", "EXCUSED"]);
 
-const dateSchema = z.string().regex(/^d{4}-d{2}-d{2}$/, "Date must be YYYY-MM-DD");
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD");
 
 const markAttendanceSchema = z.object({
   classId: z.string().min(1, "classId is required"),
