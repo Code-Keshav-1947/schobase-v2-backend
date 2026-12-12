@@ -29,7 +29,7 @@ Use Node.js 22.12 or later in the 22.x series, or Node.js 24 or later, and have 
 
    In another terminal, run `curl -fsS http://127.0.0.1:3000/health`. A successful response includes `"status":"ok"` and `"healthy":true`. This is the liveness probe and does not check database connectivity. If you set a different `PORT`, use it in the URL.
 
-   For a database-aware readiness probe, run `curl -fsS http://127.0.0.1:3000/ready`. A healthy database returns `"ready":true`; an unavailable database returns HTTP 503 with `"database":"down"`.
+   For a database-aware readiness probe, run `curl -fsS http://127.0.0.1:3000/ready`. A successful check returns HTTP 200 with `ready: true` and `checks.database: "up"`; a failed or timed-out check returns HTTP 503 with `ready: false` and `checks.database: "down"`.
 
    Startup logs are structured JSON. Look for `{"event":"server.started"}` and `{"event":"db.connected"}`. If the database is unavailable, the HTTP server still starts and `/ready` returns HTTP 503 with `{"event":"db.connect_failed"}` in the logs; check `DATABASE_URL` and confirm PostgreSQL is running.
 
