@@ -2,7 +2,16 @@ const z = require("zod");
 
 const statusEnum = z.enum(["PRESENT", "ABSENT", "LATE", "EXCUSED"]);
 
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD");
+const dateSchema = z.string().trim().refine((v) => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return true;
+  if (/^\d{2}[-/]\d{2}[-/]\d{4}$/.test(v)) return true;
+  return false;
+}, "Date must be YYYY-MM-DD").transform((v) => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  const m = v.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return v;
+});
 
 const markAttendanceSchema = z.object({
   classId: z.string().min(1, "classId is required"),

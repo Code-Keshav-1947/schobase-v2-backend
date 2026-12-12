@@ -17,11 +17,20 @@ const attendanceSelect = {
   class: { select: { id: true, name: true, schoolId: true } },
 };
 
+function normalizeDateOnly(value) {
+  const v = String(value || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  const m = v.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return v;
+}
+
 function parseDateOnly(value) {
-  if (!/^d{4}-d{2}-d{2}$/.test(value || "")) {
+  const normalized = normalizeDateOnly(value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
     throw new BadRequestError("Date must be in YYYY-MM-DD format");
   }
-  const [y, m, d] = value.split("-").map(Number);
+  const [y, m, d] = normalized.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
     throw new BadRequestError("Invalid date");
