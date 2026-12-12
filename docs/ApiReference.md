@@ -344,6 +344,7 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
 
 - `PATCH /api/notifications/:id/read` - Mark one notification as read (own notification only).
   **Role:** Authenticated user
+  **Response:** Returns the updated notification. Each successful call refreshes `readAt`, even if the notification was already read.
 
 - `PATCH /api/notifications/read-all` - Mark all notifications as read for the authenticated user.
   **Role:** Authenticated user
