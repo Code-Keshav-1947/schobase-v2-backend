@@ -340,6 +340,7 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
 - `GET /api/notifications` - Get notifications for the authenticated user.
   **Role:** Authenticated user
   **Query params:** `page` (optional), `limit` (optional), `unreadOnly` (optional, `true|false`)
+  **Response:** `{ notifications, meta }`, where `meta.unreadCount` counts all unread notifications for the authenticated user, not just those on the requested page.
 
 - `GET /api/notifications/unread-count` - Get unread notification count for the authenticated user.
   **Role:** Authenticated user
