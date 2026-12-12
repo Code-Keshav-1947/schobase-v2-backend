@@ -19,7 +19,7 @@ const envSchema = z.object({
       /^\d+(?:\.\d+)?(?:b|kb|mb|gb)$/i,
       "BODY_LIMIT must be a size such as 256kb or 1mb"
     )
-    .default("1mb"),
+    .default("10mb"),
   RATE_LIMIT_WINDOW_MS: z.coerce
     .number()
     .int()
@@ -28,6 +28,10 @@ const envSchema = z.object({
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   LOG_REQUESTS: z.string().trim().optional(),
   ENABLE_DEV_ROUTES: z.string().trim().optional(),
+  CLOUDINARY_CLOUD_NAME: z.string().trim().optional(),
+  CLOUDINARY_API_KEY: z.string().trim().optional(),
+  CLOUDINARY_API_SECRET: z.string().trim().optional(),
+  CLOUDINARY_FOLDER: z.string().trim().optional(),
 });
 
 let cachedConfig;
@@ -77,6 +81,12 @@ const loadConfig = () => {
       env.ENABLE_DEV_ROUTES,
       env.NODE_ENV === "development"
     ),
+    cloudinary: Object.freeze({
+      cloudName: env.CLOUDINARY_CLOUD_NAME || "",
+      apiKey: env.CLOUDINARY_API_KEY || "",
+      apiSecret: env.CLOUDINARY_API_SECRET || "",
+      folder: env.CLOUDINARY_FOLDER !== undefined ? env.CLOUDINARY_FOLDER : "schobase/homework",
+    }),
   });
 
   return cachedConfig;

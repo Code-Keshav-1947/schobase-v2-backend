@@ -17,6 +17,8 @@ const classRoutes = require("./modules/class/class.routes");
 const teacherRoutes = require("./modules/teacher/teacher.routes");
 const notificationRoutes = require("./modules/notification/notification.routes");
 const attendanceRoutes = require("./modules/attendance/attendance.routes");
+const homeworkRoutes = require("./modules/homework/homework.routes");
+const uploadRoutes = require("./modules/upload/upload.routes");
 const devRoutes = require("./modules/dev/dev.routes");
 
 const config = loadConfig();
@@ -132,6 +134,8 @@ app.use("/api/schools", schoolRoutes);
 app.use("/api/teachers", teacherRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/attendance", attendanceRoutes);
+app.use("/api/homework", homeworkRoutes);
+app.use("/api/uploads", uploadRoutes);
 if (config.enableDevRoutes) {
   app.use("/api/dev", devRoutes);
 }

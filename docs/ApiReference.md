@@ -376,3 +376,46 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
   "broadcastAll": "boolean (optional)"
 }
 ```
+
+## Homework
+
+- GET /api/homework - Get homework (paginated).
+  **Role:** Admin, School Admin, Teacher, Student
+  **Query params:** page (optional), limit (optional), search (optional; title/description), classId (optional), schoolId (optional, admin only)
+  **Notes:** Students only see homework for their own class. School Admin/Teacher are scoped to their own school.
+
+- GET /api/homework/:id - Get homework by ID.
+  **Role:** Admin, School Admin, Teacher, Student
+  **Notes:** Students can only access homework for their own class. School Admin/Teacher are scoped to their own school.
+
+- POST /api/homework - Create homework for a class.
+  **Role:** Admin, School Admin, Teacher
+  **Notes:** School Admin/Teacher can only create homework for classes in their own school.
+  **Schema:**
+
+`json
+{
+  \"title\": \"string\",
+  \"description\": \"string (optional)\",
+  \"classId\": \"string\",
+  \"dueDate\": \"YYYY-MM-DD (optional)\"
+}
+`
+
+- PUT /api/homework/:id - Update homework.
+  **Role:** Admin, School Admin, Teacher
+  **Notes:** Provide at least one field. School Admin/Teacher can only update homework in their own school.
+  **Schema:**
+
+`json
+{
+  \"title\": \"string (optional)\",
+  \"description\": \"string (optional)\",
+  \"classId\": \"string (optional)\",
+  \"dueDate\": \"YYYY-MM-DD or null (optional)\"
+}
+`
+
+- DELETE /api/homework/:id - Delete homework.
+  **Role:** Admin, School Admin, Teacher
+  **Notes:** School Admin/Teacher can only delete homework in their own school.

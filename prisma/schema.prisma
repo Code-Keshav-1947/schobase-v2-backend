@@ -56,18 +56,19 @@ model RefreshToken {
 }
 
 model Student {
-  id          String       @id @default(cuid())
-  name        String
-  extraInfo   String?
-  user        User         @relation(fields: [userId], references: [id])
-  userId      String       @unique
-  school      School       @relation(fields: [schoolId], references: [id])
-  schoolId    String
-  class       Class        @relation(fields: [classId], references: [id])
-  classId     String
-  attendances Attendance[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id                  String               @id @default(cuid())
+  name                String
+  extraInfo           String?
+  user                User                 @relation(fields: [userId], references: [id])
+  userId              String               @unique
+  school              School               @relation(fields: [schoolId], references: [id])
+  schoolId            String
+  class               Class                @relation(fields: [classId], references: [id])
+  classId             String
+  attendances         Attendance[]
+  homeworkSubmissions HomeworkSubmission[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 }
 
 model Teacher {
@@ -113,6 +114,7 @@ model School {
   classes         Class[]
   notifications   Notification[]
   attendances     Attendance[]
+  homeworks       Homework[]
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 }
@@ -145,6 +147,7 @@ model Class {
   students    Student[]
   teachers    Teacher[]
   attendances Attendance[]
+  homeworks   Homework[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 }
@@ -168,4 +171,38 @@ model Attendance {
   @@index([classId, date])
   @@index([schoolId, date])
   @@index([studentId, date])
+}
+
+model Homework {
+  id          String               @id @default(cuid())
+  title       String
+  description String?
+  dueDate     DateTime?
+  resourceUrl String?
+  class       Class                @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classId     String
+  school      School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  schoolId    String
+  createdBy   String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  submissions HomeworkSubmission[]
+
+  @@index([classId, dueDate])
+  @@index([schoolId, createdAt])
+}
+
+model HomeworkSubmission {
+  id          String    @id @default(cuid())
+  homework    Homework  @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+  homeworkId  String
+  student     Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId   String
+  completedAt DateTime?
+  note        String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([homeworkId, studentId])
+  @@index([studentId])
 }
