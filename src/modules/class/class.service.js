@@ -74,6 +74,13 @@ const getTeacherForClassAccess = async (teacherId) => {
   });
 };
 
+const getStudentForClassAccess = async (studentId) => {
+  return await db.student.findUnique({
+    where: { id: studentId },
+    select: { id: true, schoolId: true, classId: true },
+  });
+};
+
 const getAllClassesForTeacher = async (teacherId, page = 1, limit = 10, search = "") =>
   listClasses({ page, limit, search, teacherId });
 
@@ -85,5 +92,6 @@ module.exports = {
   deleteClass,
   getAllClassesForSchool,
   getTeacherForClassAccess,
+  getStudentForClassAccess,
   getAllClassesForTeacher,
 };

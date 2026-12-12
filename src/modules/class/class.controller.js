@@ -46,9 +46,18 @@ const getAllClasses = async (req, res, next) => {
 const getClassById = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const { role, profileInstanceId } = req.user;
     const classData = await services.getClassById(id);
     if (!classData) {
       throw new NotFoundError("Class not found");
+    }
+
+    if (compareRoles(["student"], role)) {
+      const student = await services.getStudentForClassAccess(profileInstanceId);
+      if (!student || String(student.classId) !== String(classData.id)) {
+        throw new ForbiddenError("You can only view your own class");
+      }
+      return res.status(200).json(classData);
     }
 
     ensureSchoolAdminOwnsSchool(req, classData.schoolId);
