@@ -98,7 +98,7 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
 
 - `GET /api/classes/:id` - Get class information by ID.
   **Role:** Admin, School Admin
-  **Notes:** School Admin access is limited to classes in their own school.
+  **Notes:** School Admin access is limited to classes in their own school. An authorized request for a class that does not exist returns HTTP 404 (`Class not found`).
 
 - `POST /api/classes` - Create a new class.
   **Role:** Admin, School Admin
