@@ -95,6 +95,7 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
 - `GET /api/classes` - Get all classes.
   **Role:** Admin
   **Query params:** `page` (optional), `limit` (optional), `search` (optional; matches class name)
+  **Response:** Paginated `{ classes, meta }`; classes are ordered by newest creation time first.
 
 - `GET /api/classes/:id` - Get class information by ID.
   **Role:** Admin, School Admin
