@@ -25,6 +25,7 @@ const feeSelect = {
     },
   },
   class: { select: { id: true, name: true } },
+  school: { select: { id: true, name: true } },
 };
 
 const paymentSelect = {
@@ -175,6 +176,120 @@ const listFees = async ({ page = 1, limit = 10, schoolId, classId, studentId, st
     fees: fees.map(withTotals),
     summary: buildTotals(summaryRows),
     meta: { total, page: parsedPage, limit: parsedLimit, totalPages: Math.ceil(total / parsedLimit) },
+  };
+};
+
+const getPendingReport = async ({ schoolId, classId, studentId, category, billingMonth, search = "" } = {}) => {
+  const where = buildWhere({ schoolId, classId, studentId, category, billingMonth, search });
+  where.status = { in: ["UNPAID", "PARTIAL"] };
+
+  const fees = await db.fee.findMany({
+    where,
+    orderBy: [{ billingMonth: { sort: "desc", nulls: "last" } }, { createdAt: "asc" }],
+    select: {
+      id: true,
+      title: true,
+      category: true,
+      billingMonth: true,
+      amount: true,
+      status: true,
+      studentId: true,
+      student: {
+        select: {
+          id: true,
+          name: true,
+          user: { select: { username: true, email: true } },
+        },
+      },
+      class: { select: { id: true, name: true } },
+      payments: { select: { amount: true } },
+    },
+  });
+
+  const students = new Map();
+  let totalAmount = 0;
+  let paidAmount = 0;
+  let pending = 0;
+  let pendingFees = 0;
+
+  for (const fee of fees) {
+    const paid = money((fee.payments || []).reduce((sum, payment) => sum + Number(payment.amount), 0));
+    const balance = money(Math.max(0, money(fee.amount) - paid));
+    if (balance <= 0) continue;
+
+    const key = fee.studentId;
+    if (!students.has(key)) {
+      students.set(key, {
+        student: {
+          id: fee.student?.id || fee.studentId,
+          name: fee.student?.name || "Student",
+          username: fee.student?.user?.username || null,
+          email: fee.student?.user?.email || null,
+        },
+        class: fee.class || null,
+        feeCount: 0,
+        totalAmount: 0,
+        paidAmount: 0,
+        pending: 0,
+        byCategory: emptyCategoryTotals(),
+        months: new Set(),
+        fees: [],
+      });
+    }
+
+    const row = students.get(key);
+    const categoryKey = fee.category || "OTHER";
+    row.feeCount += 1;
+    row.totalAmount = money(row.totalAmount + money(fee.amount));
+    row.paidAmount = money(row.paidAmount + paid);
+    row.pending = money(row.pending + balance);
+    if (row.byCategory[categoryKey]) {
+      row.byCategory[categoryKey].totalAmount = money(row.byCategory[categoryKey].totalAmount + money(fee.amount));
+      row.byCategory[categoryKey].paidAmount = money(row.byCategory[categoryKey].paidAmount + paid);
+      row.byCategory[categoryKey].balance = money(row.byCategory[categoryKey].balance + balance);
+    }
+    if (fee.billingMonth) row.months.add(fee.billingMonth);
+    row.fees.push({
+      id: fee.id,
+      title: fee.title,
+      category: categoryKey,
+      billingMonth: fee.billingMonth,
+      amount: money(fee.amount),
+      paidAmount: paid,
+      pending: balance,
+      status: fee.status,
+    });
+
+    totalAmount = money(totalAmount + money(fee.amount));
+    paidAmount = money(paidAmount + paid);
+    pending = money(pending + balance);
+    pendingFees += 1;
+  }
+
+  const rows = Array.from(students.values())
+    .map((row) => ({
+      ...row,
+      months: Array.from(row.months).sort(),
+    }))
+    .sort((a, b) => b.pending - a.pending);
+
+  return {
+    rows,
+    summary: {
+      students: rows.length,
+      pendingFees,
+      totalAmount,
+      paidAmount,
+      pending,
+    },
+    filters: {
+      classId: classId || null,
+      studentId: studentId || null,
+      category: category || null,
+      billingMonth: billingMonth || null,
+      schoolId: schoolId || null,
+      search: search || "",
+    },
   };
 };
 
@@ -376,6 +491,7 @@ const deletePayment = async ({ feeId, paymentId }) => {
 module.exports = {
   listFees,
   getFeeById,
+  getPendingReport,
   createFees,
   notifyFeeStudents,
   updateFee,

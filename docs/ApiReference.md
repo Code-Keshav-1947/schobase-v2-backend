@@ -377,6 +377,39 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
 }
 ```
 
+## Attendance
+
+- GET /api/attendance - List attendance records (paginated).
+  **Role:** Admin, School Admin, Teacher, Student
+  **Query params:** page, limit, date (`YYYY-MM-DD`), classId, studentId, status (`PRESENT` | `ABSENT` | `LATE` | `EXCUSED`), schoolId (admin only)
+  **Notes:** Students only see their own records. School Admin/Teacher are scoped to their own school.
+
+- GET /api/attendance/class/:classId - Get a class's attendance for one date.
+  **Role:** Admin, School Admin, Teacher
+  **Query params:** date (`YYYY-MM-DD`, required)
+
+- POST /api/attendance/mark - Mark or update attendance for a class on a date.
+  **Role:** Admin, School Admin, Teacher
+  **Schema:**
+
+```json
+{
+  "classId": "string",
+  "date": "YYYY-MM-DD",
+  "records": [
+    { "studentId": "string", "status": "PRESENT | ABSENT | LATE | EXCUSED", "note": "string (optional)" }
+  ]
+}
+```
+
+  **Notes:** Upserts by `studentId + classId + date`; all students must belong to the class. School Admin/Teacher are scoped to their own school.
+
+- GET /api/attendance/analytics - Attendance analytics for a date range.
+  **Role:** Admin, School Admin, Teacher, Student
+  **Query params:** classId, studentId, from (`YYYY-MM-DD`), to (`YYYY-MM-DD`), schoolId (admin only)
+  **Notes:** Defaults to the current month when no range is provided. Students are forced to their own records. `attendanceRate` is `(present + late) / total × 100`, rounded to one decimal.
+  **Response:** `{ filters, summary: { total, present, absent, late, excused, attendanceRate }, byMonth: [...], students: [{ student, class, months, total, present, absent, late, excused, attendanceRate }], totalStudents }`
+
 ## Homework
 
 - GET /api/homework - Get homework (paginated).
@@ -461,6 +494,12 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
 - GET /api/fees/:id - Get a fee with its payment history.
   **Role:** Admin, School Admin, Teacher, Student
   **Notes:** Students can only view their own fees.
+
+- GET /api/fees/report/pending - Pending-fees report grouped by student.
+  **Role:** Admin, School Admin, Teacher
+  **Query params:** classId, studentId, category (`TUITION` | `TRANSPORT` | `OTHER`), billingMonth (`YYYY-MM`), search, schoolId (admin only)
+  **Notes:** Only includes fees with an outstanding balance. School Admin/Teacher are scoped to their own school.
+  **Response:** `{ rows: [{ student, class, feeCount, totalAmount, paidAmount, pending, byCategory, months, fees }], summary: { students, pendingFees, totalAmount, paidAmount, pending }, filters }`
 
 - POST /api/fees - Create a fee for a single student, or for every student in a class (one record per student).
   **Role:** Admin, School Admin

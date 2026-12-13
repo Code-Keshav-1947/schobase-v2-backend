@@ -12,6 +12,7 @@ const readRoles = ["admin", "school_admin", "teacher", "student"];
 const manageRoles = ["admin", "school_admin"];
 
 router.get("/", roleBasedAccess(readRoles), controller.getFees);
+router.get("/report/pending", roleBasedAccess(["admin", "school_admin", "teacher"]), controller.getPendingReport);
 router.get("/:id", roleBasedAccess(readRoles), controller.getFeeById);
 router.post("/", roleBasedAccess(manageRoles), validate(createFeeSchema), controller.createFee);
 router.put("/:id", roleBasedAccess(manageRoles), validate(updateFeeSchema), controller.updateFee);

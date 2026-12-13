@@ -73,6 +73,42 @@ const getFees = async (req, res, next) => {
   }
 };
 
+const getPendingReport = async (req, res, next) => {
+  try {
+    const { role, schoolId: userSchoolId } = req.user;
+    const { classId, studentId, category, billingMonth, search } = req.query;
+
+    let schoolId;
+    if (compareRoles(["school_admin", "teacher"], role)) {
+      schoolId = userSchoolId;
+      if (classId) {
+        const cls = await classService.getClassById(classId);
+        if (!cls) throw new NotFoundError("Class not found");
+        ensureSchoolScope(req, cls.schoolId, "You can only view reports for your own school");
+      }
+      if (studentId) {
+        const student = await classService.getStudentForClassAccess(studentId);
+        if (!student) throw new NotFoundError("Student not found");
+        ensureSchoolScope(req, student.schoolId, "You can only view reports for your own school");
+      }
+    } else if (compareRoles(["admin"], role)) {
+      if (req.query.schoolId) schoolId = req.query.schoolId;
+    }
+
+    const result = await service.getPendingReport({
+      schoolId,
+      classId: classId || undefined,
+      studentId: studentId || undefined,
+      category: normalizeCategory(category),
+      billingMonth: normalizeMonth(billingMonth),
+      search: search || "",
+    });
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getFeeById = async (req, res, next) => {
   try {
     const { role, profileInstanceId } = req.user;
@@ -232,6 +268,7 @@ const deletePayment = async (req, res, next) => {
 module.exports = {
   getFees,
   getFeeById,
+  getPendingReport,
   createFee,
   updateFee,
   deleteFee,

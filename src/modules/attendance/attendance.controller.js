@@ -110,8 +110,54 @@ const getClassAttendanceByDate = async (req, res, next) => {
   }
 };
 
+const getAnalytics = async (req, res, next) => {
+  try {
+    const { role, schoolId: userSchoolId, profileInstanceId } = req.user;
+    const { classId, studentId, from, to } = req.query;
+
+    if (compareRoles(["student"], role)) {
+      const result = await service.getAttendanceAnalytics({
+        classId: classId || undefined,
+        studentId: profileInstanceId,
+        from: from || undefined,
+        to: to || undefined,
+      });
+      return res.status(200).json(result);
+    }
+
+    let schoolId;
+    if (compareRoles(["teacher", "school_admin"], role)) {
+      schoolId = userSchoolId;
+      if (classId) {
+        const cls = await classService.getClassById(classId);
+        if (!cls) throw new NotFoundError("Class not found");
+        ensureSchoolScope(req, cls.schoolId, "You can only view attendance for your own school");
+      }
+      if (studentId) {
+        const student = await studentService.getStudentById(studentId);
+        if (!student) throw new NotFoundError("Student not found");
+        ensureSchoolScope(req, student.schoolId, "You can only view attendance for your own school");
+      }
+    } else if (compareRoles(["admin"], role)) {
+      if (req.query.schoolId) schoolId = req.query.schoolId;
+    }
+
+    const result = await service.getAttendanceAnalytics({
+      schoolId,
+      classId: classId || undefined,
+      studentId: studentId || undefined,
+      from: from || undefined,
+      to: to || undefined,
+    });
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   markAttendance,
   getAttendance,
   getClassAttendanceByDate,
+  getAnalytics,
 };

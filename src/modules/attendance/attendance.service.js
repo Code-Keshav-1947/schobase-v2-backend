@@ -169,10 +169,130 @@ async function getAttendanceForClassByDate({ classId, date, schoolScope }) {
   return { class: classData, date, records };
 }
 
+function emptyCounts() {
+  return { total: 0, present: 0, absent: 0, late: 0, excused: 0 };
+}
+
+function addStatus(counts, status) {
+  counts.total += 1;
+  if (status === "PRESENT") counts.present += 1;
+  else if (status === "ABSENT") counts.absent += 1;
+  else if (status === "LATE") counts.late += 1;
+  else if (status === "EXCUSED") counts.excused += 1;
+}
+
+function attendanceRate(counts) {
+  if (!counts.total) return 0;
+  return Math.round(((counts.present + counts.late) / counts.total) * 1000) / 10;
+}
+
+function withRate(counts) {
+  return { ...counts, attendanceRate: attendanceRate(counts) };
+}
+
+function defaultAnalyticsRange() {
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const from = new Date(Date.UTC(year, month, 1));
+  const to = new Date(Date.UTC(year, month, now.getUTCDate()));
+  return { from, to };
+}
+
+async function getAttendanceAnalytics({ schoolId, classId, studentId, from, to }) {
+  let fromDate = from ? parseDateOnly(from) : null;
+  let toDate = to ? parseDateOnly(to) : null;
+  if (!fromDate && !toDate) {
+    const range = defaultAnalyticsRange();
+    fromDate = range.from;
+    toDate = range.to;
+  }
+
+  const where = {};
+  if (schoolId) where.schoolId = schoolId;
+  if (classId) where.classId = classId;
+  if (studentId) where.studentId = studentId;
+  if (fromDate || toDate) {
+    where.date = {};
+    if (fromDate) where.date.gte = startOfDayUtc(fromDate);
+    if (toDate) where.date.lte = endOfDayUtc(toDate);
+  }
+
+  const records = await db.attendance.findMany({
+    where,
+    orderBy: [{ date: "asc" }],
+    select: {
+      date: true,
+      status: true,
+      studentId: true,
+      student: { select: { id: true, name: true, user: { select: { username: true, email: true } } } },
+      class: { select: { id: true, name: true } },
+    },
+  });
+
+  const summary = emptyCounts();
+  const months = new Map();
+  const students = new Map();
+
+  for (const record of records) {
+    addStatus(summary, record.status);
+
+    const monthKey = record.date.toISOString().slice(0, 7);
+    if (!months.has(monthKey)) months.set(monthKey, emptyCounts());
+    addStatus(months.get(monthKey), record.status);
+
+    if (!students.has(record.studentId)) {
+      students.set(record.studentId, {
+        student: {
+          id: record.student?.id || record.studentId,
+          name: record.student?.name || "Student",
+          username: record.student?.user?.username || null,
+          email: record.student?.user?.email || null,
+        },
+        class: record.class || null,
+        counts: emptyCounts(),
+        months: new Set(),
+      });
+    }
+    const studentRow = students.get(record.studentId);
+    addStatus(studentRow.counts, record.status);
+    if (record.class) studentRow.class = record.class;
+    studentRow.months.add(monthKey);
+  }
+
+  const byMonth = Array.from(months.entries())
+    .map(([month, counts]) => ({ month, ...withRate(counts) }))
+    .sort((a, b) => b.month.localeCompare(a.month));
+
+  const studentRows = Array.from(students.values())
+    .map((row) => ({
+      student: row.student,
+      class: row.class,
+      months: Array.from(row.months).sort(),
+      ...withRate(row.counts),
+    }))
+    .sort((a, b) => a.attendanceRate - b.attendanceRate || a.student.name.localeCompare(b.student.name));
+
+  return {
+    filters: {
+      schoolId: schoolId || null,
+      classId: classId || null,
+      studentId: studentId || null,
+      from: fromDate ? fromDate.toISOString().slice(0, 10) : null,
+      to: toDate ? toDate.toISOString().slice(0, 10) : null,
+    },
+    summary: withRate(summary),
+    byMonth,
+    students: studentRows,
+    totalStudents: studentRows.length,
+  };
+}
+
 module.exports = {
   parseDateOnly,
   markClassAttendance,
   listAttendance,
   getAttendanceForClassByDate,
+  getAttendanceAnalytics,
   getClassForAttendance,
 };
