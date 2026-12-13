@@ -1,4 +1,4 @@
-﻿const { uploadHomeworkAttachment } = require("../../utils/cloudinary");
+﻿const { uploadHomeworkAttachment, deleteHomeworkAttachment } = require("../../utils/cloudinary");
 
 const uploadHomeworkAttachmentHandler = async (req, res, next) => {
   try {
@@ -10,4 +10,14 @@ const uploadHomeworkAttachmentHandler = async (req, res, next) => {
   }
 };
 
-module.exports = { uploadHomeworkAttachmentHandler };
+const deleteHomeworkAttachmentHandler = async (req, res, next) => {
+  try {
+    const { publicId, resourceType } = req.body;
+    const result = await deleteHomeworkAttachment({ publicId, resourceType });
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { uploadHomeworkAttachmentHandler, deleteHomeworkAttachmentHandler };

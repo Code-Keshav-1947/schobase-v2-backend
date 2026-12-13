@@ -398,7 +398,8 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
   \"title\": \"string\",
   \"description\": \"string (optional)\",
   \"classId\": \"string\",
-  \"dueDate\": \"YYYY-MM-DD (optional)\"
+  \"dueDate\": \"YYYY-MM-DD (optional)\",
+  \"resourceUrl\": \"string (optional)\"
 }
 `
 
@@ -412,10 +413,94 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
   \"title\": \"string (optional)\",
   \"description\": \"string (optional)\",
   \"classId\": \"string (optional)\",
-  \"dueDate\": \"YYYY-MM-DD or null (optional)\"
+  \"dueDate\": \"YYYY-MM-DD or null (optional)\",
+  \"resourceUrl\": \"string or null (optional)\"
 }
 `
 
 - DELETE /api/homework/:id - Delete homework.
   **Role:** Admin, School Admin, Teacher
-  **Notes:** School Admin/Teacher can only delete homework in their own school.
+  **Notes:** School Admin/Teacher can only delete homework in their own school. Deletes the Cloudinary attachment if `resourceUrl` points to one.
+
+## Uploads
+
+- POST /api/uploads/homework-attachment - Upload a homework attachment to Cloudinary.
+  **Role:** Admin, School Admin, Teacher
+  **Schema:**
+
+`json
+{
+  \"fileName\": \"string (optional)\",
+  \"fileData\": \"data:<mime>;base64,...\"
+}
+`
+
+  **Response:** `{ url, publicId, resourceType, format, bytes, originalFilename }`
+
+- DELETE /api/uploads/homework-attachment - Delete an uploaded homework attachment.
+  **Role:** Admin, School Admin, Teacher
+  **Schema:**
+
+`json
+{
+  \"publicId\": \"string\",
+  \"resourceType\": \"image | video | raw (optional)\"
+}
+`
+
+  **Notes:** Use the `publicId`/`resourceType` returned by the upload endpoint. Returns `{ \"result\": \"ok\" | \"not found\" }`.
+
+## Fees
+
+- GET /api/fees - Get fee records (paginated) with paid amount, balance, and a summary.
+  **Role:** Admin, School Admin, Teacher, Student
+  **Query params:** page, limit, search (title/student), classId, studentId, status (`UNPAID` | `PARTIAL` | `PAID`), schoolId (admin only)
+  **Notes:** Students only see their own fees. School Admin/Teacher are scoped to their own school.
+  **Response:** `{ fees, summary: { totalAmount, paidAmount, balance }, meta }`
+
+- GET /api/fees/:id - Get a fee with its payment history.
+  **Role:** Admin, School Admin, Teacher, Student
+  **Notes:** Students can only view their own fees.
+
+- POST /api/fees - Create a fee for a single student, or for every student in a class (one record per student).
+  **Role:** Admin, School Admin
+  **Schema:**
+
+`json
+{
+  \"title\": \"string\",
+  \"description\": \"string (optional)\",
+  \"amount\": 100.00,
+  \"dueDate\": \"YYYY-MM-DD (optional)\",
+  \"studentId\": \"string (required unless classId is provided)\",
+  \"classId\": \"string (optional; creates one fee per student in the class)\"
+}
+`
+
+  **Notes:** Fees are stored per student. School Admin can only create fees for their own school. Students are notified when a fee is assigned. Returns `{ created, totalAmount }`.
+
+- PUT /api/fees/:id - Update a fee.
+  **Role:** Admin, School Admin
+  **Schema:** any of `title`, `description`, `amount`, `dueDate`.
+
+- DELETE /api/fees/:id - Delete a fee and its payment history.
+  **Role:** Admin, School Admin
+
+- POST /api/fees/:id/payments - Record a payment against a fee.
+  **Role:** Admin, School Admin
+  **Schema:**
+
+`json
+{
+  \"amount\": 50.00,
+  \"method\": \"CASH | BANK_TRANSFER | CARD | ONLINE | OTHER (optional)\",
+  \"reference\": \"string (optional)\",
+  \"note\": \"string (optional)\",
+  \"paidAt\": \"YYYY-MM-DD (optional)\"
+}
+`
+
+  **Notes:** Payments cannot exceed the remaining balance. Fee status is recalculated automatically (`UNPAID` → `PARTIAL` → `PAID`).
+
+- DELETE /api/fees/:id/payments/:paymentId - Remove a payment and recalculate the fee status.
+  **Role:** Admin, School Admin

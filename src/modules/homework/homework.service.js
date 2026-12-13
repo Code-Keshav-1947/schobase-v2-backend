@@ -1,5 +1,6 @@
 ﻿const db = require("../prisma/db");
 const { parsePagination } = require("../../utils/pagination");
+const { deleteCloudinaryAssetByUrl } = require("../../utils/cloudinary");
 
 const homeworkSelect = {
   id: true,
@@ -148,11 +149,27 @@ const updateHomework = async (id, data) => {
   if (data.dueDate !== undefined) payload.dueDate = parseDateOnly(data.dueDate);
   if (data.resourceUrl !== undefined) payload.resourceUrl = data.resourceUrl || null;
 
-  return await db.homework.update({ where: { id }, data: payload, select: homeworkSelect });
+  const existing = payload.resourceUrl !== undefined
+    ? await db.homework.findUnique({ where: { id }, select: { resourceUrl: true } })
+    : null;
+
+  const updated = await db.homework.update({ where: { id }, data: payload, select: homeworkSelect });
+
+  // Remove the previous Cloudinary asset when the attachment is replaced or cleared.
+  if (existing?.resourceUrl && existing.resourceUrl !== updated.resourceUrl) {
+    await deleteCloudinaryAssetByUrl(existing.resourceUrl).catch(() => {});
+  }
+
+  return updated;
 };
 
 const deleteHomework = async (id) => {
+  const existing = await db.homework.findUnique({ where: { id }, select: { resourceUrl: true } });
   await db.homework.delete({ where: { id } });
+  // Best-effort cleanup of the Cloudinary attachment (external links are skipped).
+  if (existing?.resourceUrl) {
+    await deleteCloudinaryAssetByUrl(existing.resourceUrl).catch(() => {});
+  }
   return { message: "Homework deleted successfully" };
 };
 

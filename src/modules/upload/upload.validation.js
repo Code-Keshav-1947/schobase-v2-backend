@@ -5,4 +5,9 @@ const uploadHomeworkAttachmentSchema = z.object({
   fileData: z.string().min(1, "fileData is required"),
 });
 
-module.exports = { uploadHomeworkAttachmentSchema };
+const deleteHomeworkAttachmentSchema = z.object({
+  publicId: z.string().trim().min(1, "publicId is required").max(300),
+  resourceType: z.enum(["image", "video", "raw"]).optional(),
+});
+
+module.exports = { uploadHomeworkAttachmentSchema, deleteHomeworkAttachmentSchema };
