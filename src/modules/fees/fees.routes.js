@@ -1,4 +1,4 @@
-// Fees: class-assigned fee records with per-student payments.
+// Fees: per-student, per-month fee records by category with payments.
 const router = require("express").Router();
 const controller = require("./fees.controller");
 const { authenticate } = require("../../middlewares/auth");

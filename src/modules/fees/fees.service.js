@@ -6,6 +6,8 @@ const feeSelect = {
   id: true,
   title: true,
   description: true,
+  category: true,
+  billingMonth: true,
   amount: true,
   dueDate: true,
   status: true,
@@ -71,20 +73,69 @@ const computeStatus = (amount, paidAmount) => {
   return "PARTIAL";
 };
 
+const currentMonth = () => new Date().toISOString().slice(0, 7);
+
+const FEE_CATEGORIES = ["TUITION", "TRANSPORT", "OTHER"];
+
+const emptyCategoryTotals = () =>
+  FEE_CATEGORIES.reduce((acc, category) => {
+    acc[category] = { totalAmount: 0, paidAmount: 0, balance: 0 };
+    return acc;
+  }, {});
+
+const buildTotals = (rows) => {
+  const byCategory = emptyCategoryTotals();
+  let totalAmount = 0;
+  let paidAmount = 0;
+
+  for (const row of rows) {
+    const amount = money(row.amount);
+    const paid = money((row.payments || []).reduce((sum, payment) => sum + Number(payment.amount), 0));
+    totalAmount = money(totalAmount + amount);
+    paidAmount = money(paidAmount + paid);
+    const category = row.category || "OTHER";
+    const bucket = byCategory[category] || byCategory.OTHER;
+    bucket.totalAmount = money(bucket.totalAmount + amount);
+    bucket.paidAmount = money(bucket.paidAmount + paid);
+  }
+
+  for (const category of FEE_CATEGORIES) {
+    const bucket = byCategory[category];
+    bucket.balance = money(Math.max(0, bucket.totalAmount - bucket.paidAmount));
+  }
+
+  return {
+    totalAmount,
+    paidAmount,
+    pending: money(Math.max(0, totalAmount - paidAmount)),
+    balance: money(Math.max(0, totalAmount - paidAmount)),
+    byCategory,
+  };
+};
+
 const withTotals = (fee) => {
   const payments = Array.isArray(fee.payments) ? fee.payments : [];
   const amount = money(fee.amount);
   const paidAmount = money(payments.reduce((sum, payment) => sum + Number(payment.amount), 0));
   const { payments: _payments, ...rest } = fee;
-  return { ...rest, amount, paidAmount, balance: money(Math.max(0, amount - paidAmount)) };
+  return {
+    ...rest,
+    category: fee.category || "OTHER",
+    amount,
+    paidAmount,
+    balance: money(Math.max(0, amount - paidAmount)),
+    pending: money(Math.max(0, amount - paidAmount)),
+  };
 };
 
-const buildWhere = ({ schoolId, classId, studentId, status, search }) => {
+const buildWhere = ({ schoolId, classId, studentId, status, category, billingMonth, search }) => {
   const where = {};
   if (schoolId) where.schoolId = schoolId;
   if (classId) where.classId = classId;
   if (studentId) where.studentId = studentId;
   if (status) where.status = status;
+  if (category) where.category = category;
+  if (billingMonth) where.billingMonth = billingMonth;
   if (search) {
     where.OR = [
       { title: { contains: search, mode: "insensitive" } },
@@ -97,37 +148,32 @@ const buildWhere = ({ schoolId, classId, studentId, status, search }) => {
   return where;
 };
 
-const listFees = async ({ page = 1, limit = 10, schoolId, classId, studentId, status, search = "" } = {}) => {
+const listFees = async ({ page = 1, limit = 10, schoolId, classId, studentId, status, category, billingMonth, search = "" } = {}) => {
   const { page: parsedPage, limit: parsedLimit } = parsePagination(page, limit);
   const skip = (parsedPage - 1) * parsedLimit;
-  const where = buildWhere({ schoolId, classId, studentId, status, search });
+  const where = buildWhere({ schoolId, classId, studentId, status, category, billingMonth, search });
 
-  const [fees, total, billed, collected] = await Promise.all([
+  const [fees, total, summaryRows] = await Promise.all([
     db.fee.findMany({
       where,
       skip,
       take: parsedLimit,
-      orderBy: [{ dueDate: "asc" }, { createdAt: "desc" }],
+      orderBy: [{ billingMonth: { sort: "desc", nulls: "last" } }, { dueDate: "asc" }, { createdAt: "desc" }],
       select: {
         ...feeSelect,
         payments: { select: { amount: true } },
       },
     }),
     db.fee.count({ where }),
-    db.fee.aggregate({ where, _sum: { amount: true } }),
-    db.feePayment.aggregate({ where: { fee: where }, _sum: { amount: true } }),
+    db.fee.findMany({
+      where,
+      select: { category: true, amount: true, payments: { select: { amount: true } } },
+    }),
   ]);
-
-  const totalAmount = money(billed._sum.amount);
-  const paidAmount = money(collected._sum.amount);
 
   return {
     fees: fees.map(withTotals),
-    summary: {
-      totalAmount,
-      paidAmount,
-      balance: money(Math.max(0, totalAmount - paidAmount)),
-    },
+    summary: buildTotals(summaryRows),
     meta: { total, page: parsedPage, limit: parsedLimit, totalPages: Math.ceil(total / parsedLimit) },
   };
 };
@@ -152,10 +198,12 @@ const getFeeById = async (id) => {
   };
 };
 
-const createFees = async ({ title, description, amount, dueDate, classId, studentId, createdBy }) => {
+const createFees = async ({ title, description, category, billingMonth, amount, dueDate, classId, studentId, createdBy }) => {
   const value = money(amount);
   if (!(value > 0)) throw new BadRequestError("Amount must be greater than zero");
   const parsedDueDate = parseDateOnly(dueDate);
+  const resolvedCategory = FEE_CATEGORIES.includes(category) ? category : "TUITION";
+  const resolvedMonth = billingMonth || currentMonth();
 
   let students;
   let resolvedClassId = classId || null;
@@ -182,13 +230,15 @@ const createFees = async ({ title, description, amount, dueDate, classId, studen
   }
 
   if (!students.length) {
-    return { created: 0, totalAmount: 0, userIds: [], schoolId, classId: resolvedClassId, title, amount: value, dueDate: parsedDueDate };
+    return { created: 0, totalAmount: 0, userIds: [], schoolId, classId: resolvedClassId, title, category: resolvedCategory, billingMonth: resolvedMonth, amount: value, dueDate: parsedDueDate };
   }
 
   await db.fee.createMany({
     data: students.map((student) => ({
       title,
       description: description || null,
+      category: resolvedCategory,
+      billingMonth: resolvedMonth,
       amount: value,
       dueDate: parsedDueDate,
       studentId: student.id,
@@ -205,6 +255,8 @@ const createFees = async ({ title, description, amount, dueDate, classId, studen
     schoolId,
     classId: resolvedClassId,
     title,
+    category: resolvedCategory,
+    billingMonth: resolvedMonth,
     amount: value,
     dueDate: parsedDueDate,
   };
@@ -235,6 +287,8 @@ const updateFee = async (id, data) => {
   const payload = {};
   if (data.title !== undefined) payload.title = data.title;
   if (data.description !== undefined) payload.description = data.description || null;
+  if (data.category !== undefined) payload.category = data.category;
+  if (data.billingMonth !== undefined) payload.billingMonth = data.billingMonth || null;
   if (data.amount !== undefined) {
     const value = money(data.amount);
     if (!(value > 0)) throw new BadRequestError("Amount must be greater than zero");

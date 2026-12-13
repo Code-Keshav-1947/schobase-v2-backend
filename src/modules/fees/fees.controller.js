@@ -13,10 +13,18 @@ const ensureSchoolScope = (req, schoolId, message = "Access denied") => {
 const FEE_STATUSES = ["UNPAID", "PARTIAL", "PAID"];
 const normalizeStatus = (value) => (FEE_STATUSES.includes(value) ? value : undefined);
 
+const FEE_CATEGORIES = ["TUITION", "TRANSPORT", "OTHER"];
+const normalizeCategory = (value) => (FEE_CATEGORIES.includes(value) ? value : undefined);
+const normalizeMonth = (value) => {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(trimmed) ? trimmed : undefined;
+};
+
 const getFees = async (req, res, next) => {
   try {
     const { role, schoolId: userSchoolId, profileInstanceId } = req.user;
-    const { page, limit, search, classId, studentId, status } = req.query;
+    const { page, limit, search, classId, studentId, status, category, billingMonth } = req.query;
 
     if (compareRoles(["student"], role)) {
       const result = await service.listFees({
@@ -25,6 +33,8 @@ const getFees = async (req, res, next) => {
         search: search || "",
         studentId: profileInstanceId,
         status: normalizeStatus(status),
+        category: normalizeCategory(category),
+        billingMonth: normalizeMonth(billingMonth),
       });
       return res.status(200).json(result);
     }
@@ -54,6 +64,8 @@ const getFees = async (req, res, next) => {
       studentId: studentId || undefined,
       schoolId,
       status: normalizeStatus(status),
+      category: normalizeCategory(category),
+      billingMonth: normalizeMonth(billingMonth),
     });
     res.status(200).json(result);
   } catch (error) {
@@ -87,7 +99,7 @@ const getFeeById = async (req, res, next) => {
 const createFee = async (req, res, next) => {
   try {
     const { role, userId } = req.user;
-    const { title, description, amount, dueDate, classId, studentId } = req.body;
+    const { title, description, category, billingMonth, amount, dueDate, classId, studentId } = req.body;
 
     let targetSchoolId;
     if (studentId) {
@@ -107,6 +119,8 @@ const createFee = async (req, res, next) => {
     const result = await service.createFees({
       title,
       description,
+      category,
+      billingMonth,
       amount,
       dueDate,
       classId,
@@ -117,12 +131,13 @@ const createFee = async (req, res, next) => {
     try {
       if (result.userIds.length) {
         const dueText = result.dueDate ? ` (Due ${new Date(result.dueDate).toISOString().slice(0, 10)})` : "";
+        const categoryLabel = String(result.category || "FEE").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
         await service.notifyFeeStudents({
           userIds: result.userIds,
           schoolId: result.schoolId,
           createdBy: userId,
-          title: `New fee: ${result.title}`,
-          message: `A fee of ${result.amount.toFixed(2)} has been assigned${dueText}.`,
+          title: `New ${categoryLabel} fee: ${result.title}`,
+          message: `A ${categoryLabel.toLowerCase()} fee of ${result.amount.toFixed(2)} for ${result.billingMonth} has been assigned${dueText}.`,
         });
       }
     } catch (notifyError) {

@@ -452,11 +452,11 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
 
 ## Fees
 
-- GET /api/fees - Get fee records (paginated) with paid amount, balance, and a summary.
+- GET /api/fees - Get fee records (paginated) with paid amount, pending balance, and a summary.
   **Role:** Admin, School Admin, Teacher, Student
-  **Query params:** page, limit, search (title/student), classId, studentId, status (`UNPAID` | `PARTIAL` | `PAID`), schoolId (admin only)
+  **Query params:** page, limit, search (title/student), classId, studentId, status (`UNPAID` | `PARTIAL` | `PAID`), category (`TUITION` | `TRANSPORT` | `OTHER`), billingMonth (`YYYY-MM`), schoolId (admin only)
   **Notes:** Students only see their own fees. School Admin/Teacher are scoped to their own school.
-  **Response:** `{ fees, summary: { totalAmount, paidAmount, balance }, meta }`
+  **Response:** `{ fees, summary: { totalAmount, paidAmount, pending, balance, byCategory: { TUITION, TRANSPORT, OTHER } }, meta }` where each category total is `{ totalAmount, paidAmount, balance }`.
 
 - GET /api/fees/:id - Get a fee with its payment history.
   **Role:** Admin, School Admin, Teacher, Student
@@ -470,6 +470,8 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
 {
   \"title\": \"string\",
   \"description\": \"string (optional)\",
+  \"category\": \"TUITION | TRANSPORT | OTHER (optional, defaults to TUITION)\",
+  \"billingMonth\": \"YYYY-MM (optional, defaults to the current month)\",
   \"amount\": 100.00,
   \"dueDate\": \"YYYY-MM-DD (optional)\",
   \"studentId\": \"string (required unless classId is provided)\",
@@ -477,11 +479,11 @@ Authentication endpoints may return HTTP 429 with `Retry-After` and `X-RateLimit
 }
 `
 
-  **Notes:** Fees are stored per student. School Admin can only create fees for their own school. Students are notified when a fee is assigned. Returns `{ created, totalAmount }`.
+  **Notes:** Fees are stored per student and billed by month (`billingMonth`) and category. School Admin can only create fees for their own school. Students are notified when a fee is assigned. Returns `{ created, totalAmount }`.
 
 - PUT /api/fees/:id - Update a fee.
   **Role:** Admin, School Admin
-  **Schema:** any of `title`, `description`, `amount`, `dueDate`.
+  **Schema:** any of `title`, `description`, `category`, `billingMonth`, `amount`, `dueDate`.
 
 - DELETE /api/fees/:id - Delete a fee and its payment history.
   **Role:** Admin, School Admin
