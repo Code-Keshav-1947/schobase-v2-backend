@@ -78,6 +78,10 @@ const deleteSchool = async (req, res, next) => {
       message: "School deleted successfully",
     });
   } catch (error) {
+    if (error?.code === "P2003") {
+      error.statusCode = 409;
+      error.message = "Cannot delete this school because it still has related records (admins, teachers, students, classes, fees, or other school data). Remove or reassign them first.";
+    }
     next(error);
   }
 };
