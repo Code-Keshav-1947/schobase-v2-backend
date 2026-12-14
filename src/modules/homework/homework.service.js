@@ -1,6 +1,7 @@
 ﻿const db = require("../prisma/db");
 const { parsePagination } = require("../../utils/pagination");
 const { deleteCloudinaryAssetByUrl } = require("../../utils/cloudinary");
+const { resolveAcademicContext } = require("../academic/academic.service");
 
 const homeworkSelect = {
   id: true,
@@ -10,10 +11,14 @@ const homeworkSelect = {
   resourceUrl: true,
   classId: true,
   schoolId: true,
+  academicYearId: true,
+  termId: true,
   createdBy: true,
   createdAt: true,
   updatedAt: true,
   class: { select: { id: true, name: true } },
+  academicYear: { select: { id: true, name: true } },
+  term: { select: { id: true, name: true } },
 };
 
 const parseDateOnly = (value) => {
@@ -45,10 +50,12 @@ const parseDateOnly = (value) => {
   return dt;
 };
 
-const buildWhere = ({ schoolId, classId, search }) => {
+const buildWhere = ({ schoolId, classId, academicYearId, termId, search }) => {
   const where = {};
   if (schoolId) where.schoolId = schoolId;
   if (classId) where.classId = classId;
+  if (academicYearId) where.academicYearId = academicYearId;
+  if (termId) where.termId = termId;
   if (search) {
     where.OR = [
       { title: { contains: search, mode: "insensitive" } },
@@ -58,15 +65,25 @@ const buildWhere = ({ schoolId, classId, search }) => {
   return where;
 };
 
-const createHomework = async ({ title, description, classId, dueDate, resourceUrl, schoolId, createdBy }) => {
+const createHomework = async ({ title, description, classId, dueDate, resourceUrl, schoolId, createdBy, academicYearId, termId }) => {
+  const parsedDueDate = parseDateOnly(dueDate);
+  const cls = await db.class.findUnique({ where: { id: classId }, select: { academicYearId: true } });
+  const context = await resolveAcademicContext({
+    schoolId,
+    academicYearId: academicYearId || cls?.academicYearId || null,
+    termId: termId || null,
+    date: parsedDueDate || null,
+  });
   return await db.homework.create({
     data: {
       title,
       description: description || null,
-      dueDate: parseDateOnly(dueDate),
+      dueDate: parsedDueDate,
       resourceUrl: resourceUrl || null,
       classId,
       schoolId,
+      academicYearId: context.academicYearId,
+      termId: context.termId,
       createdBy: createdBy || null,
     },
     select: homeworkSelect,
@@ -92,10 +109,10 @@ const notifyClassStudents = async ({ classId, schoolId, title, message, createdB
   return { created: students.length };
 };
 
-const listHomework = async ({ page = 1, limit = 10, schoolId, classId, search = "", studentId = null } = {}) => {
+const listHomework = async ({ page = 1, limit = 10, schoolId, classId, academicYearId, termId, search = "", studentId = null } = {}) => {
   const { page: parsedPage, limit: parsedLimit } = parsePagination(page, limit);
   const skip = (parsedPage - 1) * parsedLimit;
-  const where = buildWhere({ schoolId, classId, search });
+  const where = buildWhere({ schoolId, classId, academicYearId, termId, search });
 
   const [homeworks, total] = await Promise.all([
     db.homework.findMany({
@@ -148,6 +165,17 @@ const updateHomework = async (id, data) => {
   if (data.schoolId !== undefined) payload.schoolId = data.schoolId;
   if (data.dueDate !== undefined) payload.dueDate = parseDateOnly(data.dueDate);
   if (data.resourceUrl !== undefined) payload.resourceUrl = data.resourceUrl || null;
+  if (data.academicYearId !== undefined || data.termId !== undefined) {
+    const existingCtx = await db.homework.findUnique({ where: { id }, select: { schoolId: true, dueDate: true } });
+    const context = await resolveAcademicContext({
+      schoolId: existingCtx?.schoolId,
+      academicYearId: data.academicYearId === undefined ? undefined : (data.academicYearId || null),
+      termId: data.termId === undefined ? undefined : (data.termId || null),
+      date: payload.dueDate || existingCtx?.dueDate || null,
+    });
+    if (data.academicYearId !== undefined) payload.academicYearId = context.academicYearId;
+    if (data.termId !== undefined) payload.termId = context.termId;
+  }
 
   const existing = payload.resourceUrl !== undefined
     ? await db.homework.findUnique({ where: { id }, select: { resourceUrl: true } })

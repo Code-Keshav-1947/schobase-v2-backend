@@ -1,6 +1,7 @@
 const db = require("../prisma/db");
 const { parsePagination } = require("../../utils/pagination");
 const { BadRequestError, NotFoundError } = require("../../utils/errors");
+const { resolveAcademicContext } = require("../academic/academic.service");
 
 const attendanceSelect = {
   id: true,
@@ -10,11 +11,15 @@ const attendanceSelect = {
   studentId: true,
   classId: true,
   schoolId: true,
+  academicYearId: true,
+  termId: true,
   markedBy: true,
   createdAt: true,
   updatedAt: true,
   student: { select: { id: true, name: true, classId: true, schoolId: true, user: { select: { id: true, username: true, email: true } } } },
   class: { select: { id: true, name: true, schoolId: true } },
+  academicYear: { select: { id: true, name: true } },
+  term: { select: { id: true, name: true } },
 };
 
 function normalizeDateOnly(value) {
@@ -52,7 +57,7 @@ async function getClassForAttendance(classId) {
   });
 }
 
-async function markClassAttendance({ classId, date, records, markedBy, schoolScope }) {
+async function markClassAttendance({ classId, date, records, markedBy, schoolScope, academicYearId, termId }) {
   const classData = await getClassForAttendance(classId);
   if (!classData) throw new NotFoundError("Class not found");
   if (schoolScope && String(classData.schoolId) !== String(schoolScope)) {
@@ -63,6 +68,12 @@ async function markClassAttendance({ classId, date, records, markedBy, schoolSco
   }
 
   const attendanceDate = parseDateOnly(date);
+  const context = await resolveAcademicContext({
+    schoolId: classData.schoolId,
+    academicYearId: academicYearId || classData.academicYearId || null,
+    termId: termId || null,
+    date: attendanceDate,
+  });
 
   const uniqueStudentIds = [...new Set(records.map((r) => r.studentId))];
   if (uniqueStudentIds.length !== records.length) {
@@ -94,12 +105,15 @@ async function markClassAttendance({ classId, date, records, markedBy, schoolSco
           status: r.status,
           note: r.note ?? null,
           markedBy: markedBy || null,
+          academicYearId: context.academicYearId,
+          termId: context.termId,
         },
         update: {
           status: r.status,
           note: r.note ?? null,
           markedBy: markedBy || null,
           schoolId: classData.schoolId,
+          ...(academicYearId || termId ? { academicYearId: context.academicYearId, termId: context.termId } : {}),
         },
       })
     )
@@ -120,7 +134,7 @@ async function markClassAttendance({ classId, date, records, markedBy, schoolSco
   };
 }
 
-async function listAttendance({ page = 1, limit = 10, date, classId, studentId, schoolId, status }) {
+async function listAttendance({ page = 1, limit = 10, date, classId, studentId, schoolId, status, academicYearId, termId }) {
   const { page: p, limit: l } = parsePagination(page, limit);
   const skip = (p - 1) * l;
   const where = {};
@@ -129,6 +143,8 @@ async function listAttendance({ page = 1, limit = 10, date, classId, studentId, 
   if (studentId) where.studentId = studentId;
   if (schoolId) where.schoolId = schoolId;
   if (status) where.status = status;
+  if (academicYearId) where.academicYearId = academicYearId;
+  if (termId) where.termId = termId;
   if (date) {
     const dt = parseDateOnly(date);
     where.date = { gte: startOfDayUtc(dt), lte: endOfDayUtc(dt) };
@@ -199,7 +215,7 @@ function defaultAnalyticsRange() {
   return { from, to };
 }
 
-async function getAttendanceAnalytics({ schoolId, classId, studentId, from, to }) {
+async function getAttendanceAnalytics({ schoolId, classId, studentId, from, to, academicYearId, termId }) {
   let fromDate = from ? parseDateOnly(from) : null;
   let toDate = to ? parseDateOnly(to) : null;
   if (!fromDate && !toDate) {
@@ -212,6 +228,8 @@ async function getAttendanceAnalytics({ schoolId, classId, studentId, from, to }
   if (schoolId) where.schoolId = schoolId;
   if (classId) where.classId = classId;
   if (studentId) where.studentId = studentId;
+  if (academicYearId) where.academicYearId = academicYearId;
+  if (termId) where.termId = termId;
   if (fromDate || toDate) {
     where.date = {};
     if (fromDate) where.date.gte = startOfDayUtc(fromDate);
@@ -278,6 +296,8 @@ async function getAttendanceAnalytics({ schoolId, classId, studentId, from, to }
       schoolId: schoolId || null,
       classId: classId || null,
       studentId: studentId || null,
+      academicYearId: academicYearId || null,
+      termId: termId || null,
       from: fromDate ? fromDate.toISOString().slice(0, 10) : null,
       to: toDate ? toDate.toISOString().slice(0, 10) : null,
     },

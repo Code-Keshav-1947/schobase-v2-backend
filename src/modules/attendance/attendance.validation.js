@@ -16,6 +16,8 @@ const dateSchema = z.string().trim().refine((v) => {
 const markAttendanceSchema = z.object({
   classId: z.string().min(1, "classId is required"),
   date: dateSchema,
+  academicYearId: z.string().trim().min(1).optional().nullable(),
+  termId: z.string().trim().min(1).optional().nullable(),
   records: z.array(z.object({
     studentId: z.string().min(1, "studentId is required"),
     status: statusEnum,

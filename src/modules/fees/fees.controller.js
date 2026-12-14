@@ -24,7 +24,7 @@ const normalizeMonth = (value) => {
 const getFees = async (req, res, next) => {
   try {
     const { role, schoolId: userSchoolId, profileInstanceId } = req.user;
-    const { page, limit, search, classId, studentId, status, category, billingMonth } = req.query;
+    const { page, limit, search, classId, studentId, status, category, billingMonth, academicYearId, termId } = req.query;
 
     if (compareRoles(["student"], role)) {
       const result = await service.listFees({
@@ -35,6 +35,8 @@ const getFees = async (req, res, next) => {
         status: normalizeStatus(status),
         category: normalizeCategory(category),
         billingMonth: normalizeMonth(billingMonth),
+        academicYearId: academicYearId || undefined,
+        termId: termId || undefined,
       });
       return res.status(200).json(result);
     }
@@ -66,6 +68,8 @@ const getFees = async (req, res, next) => {
       status: normalizeStatus(status),
       category: normalizeCategory(category),
       billingMonth: normalizeMonth(billingMonth),
+      academicYearId: academicYearId || undefined,
+      termId: termId || undefined,
     });
     res.status(200).json(result);
   } catch (error) {
@@ -76,7 +80,7 @@ const getFees = async (req, res, next) => {
 const getPendingReport = async (req, res, next) => {
   try {
     const { role, schoolId: userSchoolId } = req.user;
-    const { classId, studentId, category, billingMonth, search } = req.query;
+    const { classId, studentId, category, billingMonth, academicYearId, termId, search } = req.query;
 
     let schoolId;
     if (compareRoles(["school_admin", "teacher"], role)) {
@@ -101,6 +105,8 @@ const getPendingReport = async (req, res, next) => {
       studentId: studentId || undefined,
       category: normalizeCategory(category),
       billingMonth: normalizeMonth(billingMonth),
+      academicYearId: academicYearId || undefined,
+      termId: termId || undefined,
       search: search || "",
     });
     res.status(200).json(result);
@@ -135,7 +141,7 @@ const getFeeById = async (req, res, next) => {
 const createFee = async (req, res, next) => {
   try {
     const { role, userId } = req.user;
-    const { title, description, category, billingMonth, amount, dueDate, classId, studentId } = req.body;
+    const { title, description, category, billingMonth, amount, dueDate, classId, studentId, academicYearId, termId } = req.body;
 
     let targetSchoolId;
     if (studentId) {
@@ -162,6 +168,8 @@ const createFee = async (req, res, next) => {
       classId,
       studentId,
       createdBy: userId,
+      academicYearId: academicYearId || undefined,
+      termId: termId || undefined,
     });
 
     try {

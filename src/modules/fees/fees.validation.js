@@ -28,6 +28,8 @@ const createFeeSchema = z.object({
   dueDate: dateSchema.optional().nullable(),
   classId: z.string().trim().min(1).optional(),
   studentId: z.string().trim().min(1).optional(),
+  academicYearId: z.string().trim().min(1).optional().nullable(),
+  termId: z.string().trim().min(1).optional().nullable(),
 }).refine((data) => data.classId || data.studentId, {
   message: "classId or studentId is required",
   path: ["classId"],
@@ -40,6 +42,8 @@ const updateFeeSchema = z.object({
   billingMonth: monthSchema.optional().nullable(),
   amount: amountSchema.optional(),
   dueDate: dateSchema.optional().nullable(),
+  academicYearId: z.string().trim().min(1).optional().nullable(),
+  termId: z.string().trim().min(1).optional().nullable(),
 }).refine((data) => Object.keys(data).length > 0, {
   message: "Provide at least one field to update",
 });

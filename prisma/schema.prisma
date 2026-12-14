@@ -131,6 +131,8 @@ model School {
   attendances     Attendance[]
   homeworks       Homework[]
   fees            Fee[]
+  academicYears   AcademicYear[]
+  terms           Term[]
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 }
@@ -156,57 +158,73 @@ model Notification {
 }
 
 model Class {
-  id          String       @id @default(cuid())
-  name        String
-  school      School       @relation(fields: [schoolId], references: [id])
-  schoolId    String
-  students    Student[]
-  teachers    Teacher[]
-  attendances Attendance[]
-  homeworks   Homework[]
-  fees        Fee[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id             String        @id @default(cuid())
+  name           String
+  school         School        @relation(fields: [schoolId], references: [id])
+  schoolId       String
+  academicYear   AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  academicYearId String?
+  students       Student[]
+  teachers       Teacher[]
+  attendances    Attendance[]
+  homeworks      Homework[]
+  fees           Fee[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([schoolId, academicYearId])
 }
 
 model Attendance {
-  id        String           @id @default(cuid())
-  date      DateTime
-  status    AttendanceStatus
-  note      String?
-  student   Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  studentId String
-  class     Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
-  classId   String
-  school    School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  schoolId  String
-  markedBy  String?
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  id             String           @id @default(cuid())
+  date           DateTime
+  status         AttendanceStatus
+  note           String?
+  student        Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId      String
+  class          Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classId        String
+  school         School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  schoolId       String
+  academicYear   AcademicYear?    @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  academicYearId String?
+  term           Term?            @relation(fields: [termId], references: [id], onDelete: SetNull)
+  termId         String?
+  markedBy       String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   @@unique([studentId, classId, date])
   @@index([classId, date])
   @@index([schoolId, date])
   @@index([studentId, date])
+  @@index([academicYearId])
+  @@index([termId])
 }
 
 model Homework {
-  id          String               @id @default(cuid())
-  title       String
-  description String?
-  dueDate     DateTime?
-  resourceUrl String?
-  class       Class                @relation(fields: [classId], references: [id], onDelete: Cascade)
-  classId     String
-  school      School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  schoolId    String
-  createdBy   String?
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
-  submissions HomeworkSubmission[]
+  id             String               @id @default(cuid())
+  title          String
+  description    String?
+  dueDate        DateTime?
+  resourceUrl    String?
+  class          Class                @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classId        String
+  school         School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  schoolId       String
+  academicYear   AcademicYear?        @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  academicYearId String?
+  term           Term?                @relation(fields: [termId], references: [id], onDelete: SetNull)
+  termId         String?
+  createdBy      String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  submissions    HomeworkSubmission[]
 
   @@index([classId, dueDate])
   @@index([schoolId, createdAt])
+  @@index([academicYearId])
+  @@index([termId])
 }
 
 model HomeworkSubmission {
@@ -225,25 +243,29 @@ model HomeworkSubmission {
 }
 
 model Fee {
-  id            String        @id @default(cuid())
-  title         String
-  description   String?
-  category      FeeCategory   @default(TUITION)
-  billingMonth  String?
-  amount        Decimal       @db.Decimal(12, 2)
-  dueDate       DateTime?
-  status        FeeStatus     @default(UNPAID)
-  student       Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  studentId     String
-  class         Class?        @relation(fields: [classId], references: [id], onDelete: SetNull)
-  classId       String?
-  school        School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  schoolId      String
-  createdBy     String?
-  createdByUser User?         @relation("FeeCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
-  payments      FeePayment[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id             String        @id @default(cuid())
+  title          String
+  description    String?
+  category       FeeCategory   @default(TUITION)
+  billingMonth   String?
+  amount         Decimal       @db.Decimal(12, 2)
+  dueDate        DateTime?
+  status         FeeStatus     @default(UNPAID)
+  student        Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId      String
+  class          Class?        @relation(fields: [classId], references: [id], onDelete: SetNull)
+  classId        String?
+  school         School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  schoolId       String
+  academicYear   AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  academicYearId String?
+  term           Term?         @relation(fields: [termId], references: [id], onDelete: SetNull)
+  termId         String?
+  createdBy      String?
+  createdByUser  User?         @relation("FeeCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  payments       FeePayment[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@index([schoolId, status])
   @@index([studentId, status])
@@ -251,6 +273,8 @@ model Fee {
   @@index([dueDate])
   @@index([schoolId, billingMonth])
   @@index([category])
+  @@index([academicYearId])
+  @@index([termId])
 }
 
 model FeePayment {
@@ -267,4 +291,46 @@ model FeePayment {
   createdAt      DateTime @default(now())
 
   @@index([feeId, paidAt])
+}
+
+model AcademicYear {
+  id          String       @id @default(cuid())
+  name        String
+  startDate   DateTime
+  endDate     DateTime
+  isCurrent   Boolean      @default(false)
+  school      School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  schoolId    String
+  terms       Term[]
+  classes     Class[]
+  attendances Attendance[]
+  homeworks   Homework[]
+  fees        Fee[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([schoolId, name])
+  @@index([schoolId, isCurrent])
+  @@index([schoolId, startDate])
+}
+
+model Term {
+  id             String       @id @default(cuid())
+  name           String
+  startDate      DateTime
+  endDate        DateTime
+  isCurrent      Boolean      @default(false)
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  schoolId       String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  academicYearId String
+  attendances    Attendance[]
+  homeworks      Homework[]
+  fees           Fee[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([academicYearId, name])
+  @@index([schoolId, isCurrent])
+  @@index([academicYearId, startDate])
 }

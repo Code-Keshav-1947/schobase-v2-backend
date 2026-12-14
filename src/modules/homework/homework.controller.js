@@ -13,7 +13,7 @@ const ensureSchoolScope = (req, schoolId, message = "Access denied") => {
 const createHomework = async (req, res, next) => {
   try {
     const { role, schoolId: userSchoolId, userId } = req.user;
-    const { title, description, classId, dueDate, resourceUrl } = req.body;
+    const { title, description, classId, dueDate, resourceUrl, academicYearId, termId } = req.body;
 
     const classData = await classService.getClassById(classId);
     if (!classData) throw new NotFoundError("Class not found");
@@ -30,6 +30,8 @@ const createHomework = async (req, res, next) => {
       resourceUrl,
       schoolId: compareRoles(["admin"], role) ? classData.schoolId : userSchoolId,
       createdBy: userId,
+      academicYearId: academicYearId || undefined,
+      termId: termId || undefined,
     });
 
     // Notify students in the class (best-effort; do not fail creation)
@@ -54,7 +56,7 @@ const createHomework = async (req, res, next) => {
 const getHomework = async (req, res, next) => {
   try {
     const { role, schoolId: userSchoolId, profileInstanceId } = req.user;
-    const { page, limit, search, classId } = req.query;
+    const { page, limit, search, classId, academicYearId, termId } = req.query;
 
     let schoolId;
     let effectiveClassId = classId || undefined;
@@ -85,6 +87,8 @@ const getHomework = async (req, res, next) => {
       search: search || "",
       schoolId,
       classId: effectiveClassId,
+      academicYearId: academicYearId || undefined,
+      termId: termId || undefined,
       studentId,
     });
     res.status(200).json(result);

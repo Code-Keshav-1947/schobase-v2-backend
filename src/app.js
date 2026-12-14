@@ -20,6 +20,7 @@ const attendanceRoutes = require("./modules/attendance/attendance.routes");
 const homeworkRoutes = require("./modules/homework/homework.routes");
 const feesRoutes = require("./modules/fees/fees.routes");
 const uploadRoutes = require("./modules/upload/upload.routes");
+const academicRoutes = require("./modules/academic/academic.routes");
 const devRoutes = require("./modules/dev/dev.routes");
 
 const config = loadConfig();
@@ -138,6 +139,7 @@ app.use("/api/attendance", attendanceRoutes);
 app.use("/api/homework", homeworkRoutes);
 app.use("/api/fees", feesRoutes);
 app.use("/api/uploads", uploadRoutes);
+app.use("/api/academic", academicRoutes);
 if (config.enableDevRoutes) {
   app.use("/api/dev", devRoutes);
 }

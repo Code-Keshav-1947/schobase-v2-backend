@@ -1,6 +1,7 @@
 ﻿const services = require("./class.service");
 const compareRoles = require("../../utils/compareRoles");
-const { ForbiddenError, NotFoundError } = require("../../utils/errors");
+const { ForbiddenError, NotFoundError, BadRequestError } = require("../../utils/errors");
+const academicService = require("../academic/academic.service");
 
 const ensureSchoolAdminOwnsSchool = (req, schoolId) => {
   const { role, schoolId: userSchoolId } = req.user;
@@ -15,14 +16,20 @@ const ensureSchoolAdminOwnsSchool = (req, schoolId) => {
 const createClass = async (req, res, next) => {
   try {
     const { role, schoolId: userSchoolId } = req.user;
-    const { name, schoolId } = req.body;
+    const { name, schoolId, academicYearId } = req.body;
 
     if (compareRoles(["school_admin"], role)) {
       ensureSchoolAdminOwnsSchool(req, schoolId);
     }
 
     const targetSchoolId = compareRoles(["admin"], role) ? schoolId : userSchoolId;
-    const newClass = await services.createClass({ name, schoolId: targetSchoolId });
+    if (academicYearId) {
+      const year = await academicService.getAcademicYearById(academicYearId);
+      if (!year) throw new NotFoundError("Academic year not found");
+      if (String(year.schoolId) !== String(targetSchoolId)) throw new BadRequestError("Academic year does not belong to the selected school");
+    }
+
+    const newClass = await services.createClass({ name, schoolId: targetSchoolId, academicYearId: academicYearId || null });
     res.status(201).json(newClass);
   } catch (error) {
     next(error);
@@ -31,11 +38,12 @@ const createClass = async (req, res, next) => {
 
 const getAllClasses = async (req, res, next) => {
   try {
-    const { page, limit, search } = req.query;
+    const { page, limit, search, academicYearId } = req.query;
     const classes = await services.getAllClasses(
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 10,
-      search || ""
+      search || "",
+      academicYearId || undefined
     );
     res.status(200).json(classes);
   } catch (error) {
@@ -71,7 +79,7 @@ const getClassById = async (req, res, next) => {
 const updateClass = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { name, schoolId } = req.body;
+    const { name, schoolId, academicYearId } = req.body;
     const { role, schoolId: userSchoolId } = req.user;
 
     const existingClass = await services.getClassById(id);
@@ -86,9 +94,17 @@ const updateClass = async (req, res, next) => {
       }
     }
 
+    const targetSchoolId = compareRoles(["admin"], role) ? schoolId : userSchoolId;
+    if (academicYearId) {
+      const year = await academicService.getAcademicYearById(academicYearId);
+      if (!year) throw new NotFoundError("Academic year not found");
+      if (String(year.schoolId) !== String(targetSchoolId)) throw new BadRequestError("Academic year does not belong to the selected school");
+    }
+
     const updatedClass = await services.updateClass(id, {
-      name,
-      schoolId: compareRoles(["admin"], role) ? schoolId : userSchoolId,
+      ...(name !== undefined ? { name } : {}),
+      schoolId: targetSchoolId,
+      ...(academicYearId !== undefined ? { academicYearId: academicYearId || null } : {}),
     });
 
     res.status(200).json(updatedClass);
@@ -117,13 +133,14 @@ const deleteClass = async (req, res, next) => {
 const getAllClassesForSchool = async (req, res, next) => {
   try {
     const { schoolId } = req.params;
-    const { page, limit, search } = req.query;
+    const { page, limit, search, academicYearId } = req.query;
     ensureSchoolAdminOwnsSchool(req, schoolId);
     const classes = await services.getAllClassesForSchool(
       schoolId,
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 10,
-      search || ""
+      search || "",
+      academicYearId || undefined
     );
     res.status(200).json(classes);
   } catch (error) {
@@ -135,7 +152,7 @@ const getAllClassesForTeacher = async (req, res, next) => {
   try {
     const { teacherId } = req.params;
     const { role, schoolId: userSchoolId } = req.user;
-    const { page, limit, search } = req.query;
+    const { page, limit, search, academicYearId } = req.query;
 
     if (compareRoles(["school_admin"], role)) {
       const teacher = await services.getTeacherForClassAccess(teacherId);
@@ -148,7 +165,8 @@ const getAllClassesForTeacher = async (req, res, next) => {
       teacherId,
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 10,
-      search || ""
+      search || "",
+      academicYearId || undefined
     );
     res.status(200).json(classes);
   } catch (error) {

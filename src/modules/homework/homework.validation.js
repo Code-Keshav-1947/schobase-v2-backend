@@ -21,6 +21,8 @@ const createHomeworkSchema = z.object({
   classId: z.string().min(1, "classId is required"),
   dueDate: optionalDateSchema,
   resourceUrl: optionalUrlSchema,
+  academicYearId: z.string().trim().min(1).optional().nullable(),
+  termId: z.string().trim().min(1).optional().nullable(),
 });
 
 const updateHomeworkSchema = z.object({
@@ -29,6 +31,8 @@ const updateHomeworkSchema = z.object({
   classId: z.string().min(1).optional(),
   dueDate: optionalDateSchema,
   resourceUrl: optionalUrlSchema,
+  academicYearId: z.string().trim().min(1).optional().nullable(),
+  termId: z.string().trim().min(1).optional().nullable(),
 }).refine((data) => Object.keys(data).length > 0, {
   message: "At least one field must be provided for update",
 });

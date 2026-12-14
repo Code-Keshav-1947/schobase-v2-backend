@@ -13,7 +13,7 @@ const ensureSchoolScope = (req, schoolId, message = "Access denied") => {
 
 const markAttendance = async (req, res, next) => {
   try {
-    const { classId, date, records } = req.body;
+    const { classId, date, records, academicYearId, termId } = req.body;
     const { role, schoolId: userSchoolId, userId } = req.user;
 
     const classData = await classService.getClassById(classId);
@@ -28,6 +28,8 @@ const markAttendance = async (req, res, next) => {
       records,
       markedBy: userId,
       schoolScope: compareRoles(["admin"], role) ? null : userSchoolId,
+      academicYearId: academicYearId || undefined,
+      termId: termId || undefined,
     });
     res.status(201).json(result);
   } catch (error) {
@@ -38,7 +40,7 @@ const markAttendance = async (req, res, next) => {
 const getAttendance = async (req, res, next) => {
   try {
     const { role, schoolId: userSchoolId, profileInstanceId } = req.user;
-    const { page, limit, date, classId, studentId, status } = req.query;
+    const { page, limit, date, classId, studentId, status, academicYearId, termId } = req.query;
 
     // Student: only own attendance
     if (compareRoles(["student"], role)) {
@@ -49,6 +51,8 @@ const getAttendance = async (req, res, next) => {
         classId: classId || undefined,
         status: status || undefined,
         studentId: profileInstanceId,
+        academicYearId: academicYearId || undefined,
+        termId: termId || undefined,
       });
       return res.status(200).json(result);
     }
@@ -79,6 +83,8 @@ const getAttendance = async (req, res, next) => {
       studentId: studentId || undefined,
       schoolId,
       status: status || undefined,
+      academicYearId: academicYearId || undefined,
+      termId: termId || undefined,
     });
     res.status(200).json(result);
   } catch (error) {
@@ -113,7 +119,7 @@ const getClassAttendanceByDate = async (req, res, next) => {
 const getAnalytics = async (req, res, next) => {
   try {
     const { role, schoolId: userSchoolId, profileInstanceId } = req.user;
-    const { classId, studentId, from, to } = req.query;
+    const { classId, studentId, from, to, academicYearId, termId } = req.query;
 
     if (compareRoles(["student"], role)) {
       const result = await service.getAttendanceAnalytics({
@@ -121,6 +127,8 @@ const getAnalytics = async (req, res, next) => {
         studentId: profileInstanceId,
         from: from || undefined,
         to: to || undefined,
+        academicYearId: academicYearId || undefined,
+        termId: termId || undefined,
       });
       return res.status(200).json(result);
     }
@@ -148,6 +156,8 @@ const getAnalytics = async (req, res, next) => {
       studentId: studentId || undefined,
       from: from || undefined,
       to: to || undefined,
+      academicYearId: academicYearId || undefined,
+      termId: termId || undefined,
     });
     res.status(200).json(result);
   } catch (error) {

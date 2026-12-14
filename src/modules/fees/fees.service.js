@@ -1,6 +1,7 @@
 const db = require("../prisma/db");
 const { parsePagination } = require("../../utils/pagination");
 const { BadRequestError, NotFoundError } = require("../../utils/errors");
+const { resolveAcademicContext } = require("../academic/academic.service");
 
 const feeSelect = {
   id: true,
@@ -14,6 +15,8 @@ const feeSelect = {
   studentId: true,
   classId: true,
   schoolId: true,
+  academicYearId: true,
+  termId: true,
   createdBy: true,
   createdAt: true,
   updatedAt: true,
@@ -26,6 +29,8 @@ const feeSelect = {
   },
   class: { select: { id: true, name: true } },
   school: { select: { id: true, name: true } },
+  academicYear: { select: { id: true, name: true } },
+  term: { select: { id: true, name: true } },
 };
 
 const paymentSelect = {
@@ -129,7 +134,7 @@ const withTotals = (fee) => {
   };
 };
 
-const buildWhere = ({ schoolId, classId, studentId, status, category, billingMonth, search }) => {
+const buildWhere = ({ schoolId, classId, studentId, status, category, billingMonth, academicYearId, termId, search }) => {
   const where = {};
   if (schoolId) where.schoolId = schoolId;
   if (classId) where.classId = classId;
@@ -137,6 +142,8 @@ const buildWhere = ({ schoolId, classId, studentId, status, category, billingMon
   if (status) where.status = status;
   if (category) where.category = category;
   if (billingMonth) where.billingMonth = billingMonth;
+  if (academicYearId) where.academicYearId = academicYearId;
+  if (termId) where.termId = termId;
   if (search) {
     where.OR = [
       { title: { contains: search, mode: "insensitive" } },
@@ -149,10 +156,10 @@ const buildWhere = ({ schoolId, classId, studentId, status, category, billingMon
   return where;
 };
 
-const listFees = async ({ page = 1, limit = 10, schoolId, classId, studentId, status, category, billingMonth, search = "" } = {}) => {
+const listFees = async ({ page = 1, limit = 10, schoolId, classId, studentId, status, category, billingMonth, academicYearId, termId, search = "" } = {}) => {
   const { page: parsedPage, limit: parsedLimit } = parsePagination(page, limit);
   const skip = (parsedPage - 1) * parsedLimit;
-  const where = buildWhere({ schoolId, classId, studentId, status, category, billingMonth, search });
+  const where = buildWhere({ schoolId, classId, studentId, status, category, billingMonth, academicYearId, termId, search });
 
   const [fees, total, summaryRows] = await Promise.all([
     db.fee.findMany({
@@ -179,8 +186,8 @@ const listFees = async ({ page = 1, limit = 10, schoolId, classId, studentId, st
   };
 };
 
-const getPendingReport = async ({ schoolId, classId, studentId, category, billingMonth, search = "" } = {}) => {
-  const where = buildWhere({ schoolId, classId, studentId, category, billingMonth, search });
+const getPendingReport = async ({ schoolId, classId, studentId, category, billingMonth, academicYearId, termId, search = "" } = {}) => {
+  const where = buildWhere({ schoolId, classId, studentId, category, billingMonth, academicYearId, termId, search });
   where.status = { in: ["UNPAID", "PARTIAL"] };
 
   const fees = await db.fee.findMany({
@@ -313,7 +320,7 @@ const getFeeById = async (id) => {
   };
 };
 
-const createFees = async ({ title, description, category, billingMonth, amount, dueDate, classId, studentId, createdBy }) => {
+const createFees = async ({ title, description, category, billingMonth, amount, dueDate, classId, studentId, createdBy, academicYearId, termId }) => {
   const value = money(amount);
   if (!(value > 0)) throw new BadRequestError("Amount must be greater than zero");
   const parsedDueDate = parseDateOnly(dueDate);
@@ -323,26 +330,36 @@ const createFees = async ({ title, description, category, billingMonth, amount, 
   let students;
   let resolvedClassId = classId || null;
   let schoolId;
+  let classAcademicYearId = null;
 
   if (studentId) {
     const student = await db.student.findUnique({
       where: { id: studentId },
-      select: { id: true, classId: true, schoolId: true, userId: true },
+      select: { id: true, classId: true, schoolId: true, userId: true, class: { select: { academicYearId: true } } },
     });
     if (!student) throw new NotFoundError("Student not found");
     students = [student];
     resolvedClassId = student.classId;
     schoolId = student.schoolId;
+    classAcademicYearId = student.class?.academicYearId || null;
   } else {
     if (!classId) throw new BadRequestError("classId or studentId is required");
-    const cls = await db.class.findUnique({ where: { id: classId }, select: { id: true, schoolId: true } });
+    const cls = await db.class.findUnique({ where: { id: classId }, select: { id: true, schoolId: true, academicYearId: true } });
     if (!cls) throw new NotFoundError("Class not found");
     students = await db.student.findMany({
       where: { classId },
       select: { id: true, classId: true, schoolId: true, userId: true },
     });
     schoolId = cls.schoolId;
+    classAcademicYearId = cls.academicYearId || null;
   }
+
+  const context = await resolveAcademicContext({
+    schoolId,
+    academicYearId: academicYearId || classAcademicYearId || null,
+    termId: termId || null,
+    date: parsedDueDate || null,
+  });
 
   if (!students.length) {
     return { created: 0, totalAmount: 0, userIds: [], schoolId, classId: resolvedClassId, title, category: resolvedCategory, billingMonth: resolvedMonth, amount: value, dueDate: parsedDueDate };
@@ -360,6 +377,8 @@ const createFees = async ({ title, description, category, billingMonth, amount, 
       classId: student.classId || resolvedClassId,
       schoolId: student.schoolId || schoolId,
       createdBy: createdBy || null,
+      academicYearId: context.academicYearId,
+      termId: context.termId,
     })),
   });
 
@@ -395,7 +414,7 @@ const notifyFeeStudents = async ({ userIds, schoolId, createdBy, title, message 
 const updateFee = async (id, data) => {
   const existing = await db.fee.findUnique({
     where: { id },
-    select: { id: true, amount: true, payments: { select: { amount: true } } },
+    select: { id: true, amount: true, schoolId: true, payments: { select: { amount: true } } },
   });
   if (!existing) throw new NotFoundError("Fee not found");
 
@@ -410,6 +429,16 @@ const updateFee = async (id, data) => {
     payload.amount = value;
   }
   if (data.dueDate !== undefined) payload.dueDate = parseDateOnly(data.dueDate);
+  if (data.academicYearId !== undefined || data.termId !== undefined) {
+    const context = await resolveAcademicContext({
+      schoolId: existing.schoolId,
+      academicYearId: data.academicYearId === undefined ? undefined : (data.academicYearId || null),
+      termId: data.termId === undefined ? undefined : (data.termId || null),
+      date: payload.dueDate || null,
+    });
+    if (data.academicYearId !== undefined) payload.academicYearId = context.academicYearId;
+    if (data.termId !== undefined) payload.termId = context.termId;
+  }
 
   if (payload.amount !== undefined) {
     const paidAmount = money(existing.payments.reduce((sum, payment) => sum + Number(payment.amount), 0));
